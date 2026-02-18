@@ -4,9 +4,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { useAuth, Gender, Role } from '@/contexts/AuthContext';
 import Colors from '@/constants/colors';
+import { AVATAR_OPTIONS } from '@/constants/avatars';
 import * as Haptics from 'expo-haptics';
 
 const DAYS = Array.from({ length: 31 }, (_, i) => (i + 1).toString());
@@ -17,6 +20,14 @@ const MONTHS = [
 const YEARS = Array.from({ length: 63 }, (_, i) => (new Date().getFullYear() - 18 - i).toString());
 
 type PickerType = 'day' | 'month' | 'year' | null;
+
+function AvatarGridItem({ item, isSelected, onPress }: { item: { id: string; url: string }; isSelected: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={[styles.avatarItem, isSelected && styles.avatarItemSelected]}>
+      <Image source={{ uri: item.url }} style={styles.avatarImage} />
+    </Pressable>
+  );
+}
 
 export default function SignupScreen() {
   const insets = useSafeAreaInsets();
@@ -31,6 +42,8 @@ export default function SignupScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [activePicker, setActivePicker] = useState<PickerType>(null);
+  const [selectedAvatar, setSelectedAvatar] = useState(AVATAR_OPTIONS[0].url);
+  const [galleryImage, setGalleryImage] = useState<string | null>(null);
 
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
 
@@ -75,6 +88,36 @@ export default function SignupScreen() {
     return age;
   };
 
+  const handleSelectAvatar = (url: string) => {
+    setSelectedAvatar(url);
+    setGalleryImage(null);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  };
+
+  const handlePickFromGallery = async () => {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+
+      if (!result.canceled && result.assets[0]) {
+        setGalleryImage(result.assets[0].uri);
+        setSelectedAvatar('');
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      }
+    } catch {
+      setError('Could not access gallery');
+    }
+  };
+
+  const getActiveAvatar = (): string => {
+    if (galleryImage) return galleryImage;
+    return selectedAvatar || AVATAR_OPTIONS[0].url;
+  };
+
   const handleSignup = async () => {
     if (!name.trim()) {
       setError('Please enter your name');
@@ -113,6 +156,7 @@ export default function SignupScreen() {
       dateOfBirth,
       gender: gender as Gender,
       role: role as Role,
+      avatar: getActiveAvatar(),
     });
 
     if (success) {
@@ -291,6 +335,31 @@ export default function SignupScreen() {
           </>
         ) : null}
 
+        <Text style={styles.stepLabel}>Choose Avatar</Text>
+
+        <View style={styles.avatarPreviewRow}>
+          <View style={styles.avatarPreviewRing}>
+            <Image source={{ uri: getActiveAvatar() }} style={styles.avatarPreviewImage} />
+          </View>
+          <Text style={styles.avatarPreviewHint}>Select an avatar below</Text>
+        </View>
+
+        <View style={styles.avatarGrid}>
+          {AVATAR_OPTIONS.map((item) => (
+            <AvatarGridItem
+              key={item.id}
+              item={item}
+              isSelected={!galleryImage && selectedAvatar === item.url}
+              onPress={() => handleSelectAvatar(item.url)}
+            />
+          ))}
+        </View>
+
+        <Pressable onPress={handlePickFromGallery} style={({ pressed }) => [styles.galleryButton, pressed && { opacity: 0.8 }]}>
+          <Ionicons name="images-outline" size={20} color={Colors.primaryLight} />
+          <Text style={styles.galleryButtonText}>Choose from Gallery</Text>
+        </Pressable>
+
         <Pressable
           onPress={handleSignup}
           disabled={isSubmitting}
@@ -384,6 +453,16 @@ const styles = StyleSheet.create({
   toggleTextActive: { color: '#fff' },
   roleSection: { marginBottom: 8 },
   roleDesc: { fontFamily: 'Inter_400Regular', fontSize: 13, color: Colors.textMuted, lineHeight: 19, marginTop: 8, marginBottom: 8 },
+  avatarPreviewRow: { alignItems: 'center', marginBottom: 16, gap: 8 },
+  avatarPreviewRing: { width: 72, height: 72, borderRadius: 36, borderWidth: 3, borderColor: Colors.primary, overflow: 'hidden', backgroundColor: Colors.card },
+  avatarPreviewImage: { width: '100%', height: '100%' },
+  avatarPreviewHint: { fontFamily: 'Inter_400Regular', fontSize: 13, color: Colors.textMuted },
+  avatarGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 14, justifyContent: 'center' },
+  avatarItem: { width: 64, height: 64, borderRadius: 32, overflow: 'hidden', borderWidth: 3, borderColor: 'transparent', backgroundColor: Colors.card },
+  avatarItemSelected: { borderColor: Colors.primary },
+  avatarImage: { width: '100%', height: '100%' },
+  galleryButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: Colors.card, borderRadius: 14, borderWidth: 1, borderColor: Colors.border, paddingVertical: 14, marginBottom: 10 },
+  galleryButtonText: { fontFamily: 'Inter_600SemiBold', fontSize: 14, color: Colors.primaryLight },
   signupButton: { borderRadius: 14, overflow: 'hidden', marginTop: 16, marginBottom: 20 },
   buttonGradient: { paddingVertical: 16, alignItems: 'center', justifyContent: 'center' },
   buttonPressed: { opacity: 0.9, transform: [{ scale: 0.98 }] },

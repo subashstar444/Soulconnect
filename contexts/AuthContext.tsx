@@ -33,6 +33,7 @@ interface AuthContextValue {
     dateOfBirth: string;
     gender: Gender;
     role: Role;
+    avatar?: string;
   }) => Promise<boolean>;
   logout: () => Promise<void>;
   updateProfile: (updates: Partial<User>) => Promise<void>;
@@ -89,6 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     dateOfBirth: string;
     gender: Gender;
     role: Role;
+    avatar?: string;
   }): Promise<boolean> => {
     try {
       const id = Date.now().toString() + Math.random().toString(36).substr(2, 9);
@@ -100,7 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         dateOfBirth: data.dateOfBirth,
         gender: data.gender,
         role: data.role,
-        avatar: avatars[Math.floor(Math.random() * avatars.length)],
+        avatar: data.avatar || avatars[Math.floor(Math.random() * avatars.length)],
         bio: '',
         joinedAt: Date.now(),
         isVerified: data.role === 'explore',

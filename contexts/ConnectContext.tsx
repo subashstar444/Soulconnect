@@ -30,12 +30,19 @@ export interface CallRecord {
   timestamp: number;
 }
 
+interface ConnectionLimits {
+  [pairKey: string]: { audio: number; video: number };
+}
+
 interface ConnectContextValue {
   discoverUsers: ConnectUser[];
   callHistory: CallRecord[];
   addCallRecord: (record: Omit<CallRecord, 'id'>) => Promise<void>;
   getFilteredUsers: (gender: Gender, role: string) => ConnectUser[];
   isLoading: boolean;
+  checkConnectionLimit: (userId: string, targetId: string, type: 'audio' | 'video') => boolean;
+  recordConnection: (userId: string, targetId: string, type: 'audio' | 'video') => Promise<void>;
+  getConnectionCount: (userId: string, targetId: string) => { audio: number; video: number };
 }
 
 const ConnectContext = createContext<ConnectContextValue | null>(null);
@@ -62,20 +69,32 @@ const DEMO_MALES: ConnectUser[] = [
   { id: 'm8', name: 'Siddharth Rao', avatar: 'https://i.pravatar.cc/150?img=53', gender: 'male', age: 23, isOnline: true, lastSeen: Date.now(), bio: 'Photographer and artist', location: { lat: 17.3850, lng: 78.4867 } },
 ];
 
+const CONNECTION_LIMITS_KEY = 'soulconnect_connection_limits';
+const MAX_CALLS_PER_TYPE = 2;
+
+function getPairKey(id1: string, id2: string): string {
+  return [id1, id2].sort().join('_');
+}
+
 export function ConnectProvider({ children }: { children: ReactNode }) {
   const [callHistory, setCallHistory] = useState<CallRecord[]>([]);
+  const [connectionLimits, setConnectionLimits] = useState<ConnectionLimits>({});
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    loadCallHistory();
+    loadData();
   }, []);
 
-  const loadCallHistory = async () => {
+  const loadData = async () => {
     try {
-      const data = await AsyncStorage.getItem('soulconnect_calls');
-      if (data) setCallHistory(JSON.parse(data));
+      const [callData, limitsData] = await Promise.all([
+        AsyncStorage.getItem('soulconnect_calls'),
+        AsyncStorage.getItem(CONNECTION_LIMITS_KEY),
+      ]);
+      if (callData) setCallHistory(JSON.parse(callData));
+      if (limitsData) setConnectionLimits(JSON.parse(limitsData));
     } catch (e) {
-      console.error('Failed to load call history:', e);
+      console.error('Failed to load data:', e);
     } finally {
       setIsLoading(false);
     }
@@ -91,6 +110,33 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const checkConnectionLimit = useCallback((userId: string, targetId: string, type: 'audio' | 'video'): boolean => {
+    const key = getPairKey(userId, targetId);
+    const counts = connectionLimits[key] || { audio: 0, video: 0 };
+    const totalUsed = counts.audio + counts.video;
+    if (totalUsed >= MAX_CALLS_PER_TYPE * 2) return false;
+    if (counts[type] >= MAX_CALLS_PER_TYPE) return false;
+    return true;
+  }, [connectionLimits]);
+
+  const recordConnection = useCallback(async (userId: string, targetId: string, type: 'audio' | 'video') => {
+    setConnectionLimits(prev => {
+      const key = getPairKey(userId, targetId);
+      const current = prev[key] || { audio: 0, video: 0 };
+      const updated = {
+        ...prev,
+        [key]: { ...current, [type]: current[type] + 1 },
+      };
+      AsyncStorage.setItem(CONNECTION_LIMITS_KEY, JSON.stringify(updated));
+      return updated;
+    });
+  }, []);
+
+  const getConnectionCount = useCallback((userId: string, targetId: string): { audio: number; video: number } => {
+    const key = getPairKey(userId, targetId);
+    return connectionLimits[key] || { audio: 0, video: 0 };
+  }, [connectionLimits]);
+
   const getFilteredUsers = useCallback((userGender: Gender, _role: string): ConnectUser[] => {
     if (userGender === 'male') return DEMO_FEMALES;
     return DEMO_MALES;
@@ -104,7 +150,10 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
     addCallRecord,
     getFilteredUsers,
     isLoading,
-  }), [discoverUsers, callHistory, addCallRecord, getFilteredUsers, isLoading]);
+    checkConnectionLimit,
+    recordConnection,
+    getConnectionCount,
+  }), [discoverUsers, callHistory, addCallRecord, getFilteredUsers, isLoading, checkConnectionLimit, recordConnection, getConnectionCount]);
 
   return <ConnectContext.Provider value={value}>{children}</ConnectContext.Provider>;
 }

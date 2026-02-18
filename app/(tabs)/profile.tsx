@@ -1,13 +1,31 @@
 import React, { useState } from 'react';
-import { View, Text, Pressable, StyleSheet, TextInput, ScrollView, Platform, Alert } from 'react-native';
+import { View, Text, Pressable, StyleSheet, TextInput, ScrollView, Platform, Alert, Modal } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
+import * as ImagePicker from 'expo-image-picker';
 import { useAuth } from '@/contexts/AuthContext';
 import Colors from '@/constants/colors';
+import { AVATAR_OPTIONS } from '@/constants/avatars';
 import * as Haptics from 'expo-haptics';
+
+const DELETE_REASONS = [
+  'Not satisfied with app',
+  'Found a better alternative',
+  'Privacy concerns',
+  'Technical issues',
+  'Other',
+];
+
+function AvatarModalItem({ item, isSelected, onPress }: { item: { id: string; url: string }; isSelected: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={[styles.avatarItem, isSelected && styles.avatarItemSelected]}>
+      <Image source={{ uri: item.url }} style={styles.avatarImage} />
+    </Pressable>
+  );
+}
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
@@ -15,6 +33,10 @@ export default function ProfileScreen() {
   const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState(user?.name ?? '');
   const [editBio, setEditBio] = useState(user?.bio ?? '');
+  const [showAvatarModal, setShowAvatarModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteStep, setDeleteStep] = useState(1);
+  const [selectedReasons, setSelectedReasons] = useState<string[]>([]);
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
   const isEarner = user?.role === 'earn';
 
@@ -22,6 +44,37 @@ export default function ProfileScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     await updateProfile({ name: editName.trim(), bio: editBio.trim() });
     setIsEditing(false);
+  };
+
+  const handleAvatarPress = () => {
+    if (isEditing) {
+      setShowAvatarModal(true);
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+  };
+
+  const handleSelectAvatar = async (url: string) => {
+    await updateProfile({ avatar: url });
+    setShowAvatarModal(false);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  };
+
+  const handlePickFromGallery = async () => {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+
+      if (!result.canceled && result.assets[0]) {
+        await updateProfile({ avatar: result.assets[0].uri });
+        setShowAvatarModal(false);
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      }
+    } catch {
+    }
   };
 
   const handleLogout = () => {
@@ -40,20 +93,29 @@ export default function ProfileScreen() {
 
   const handleDeleteAccount = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    if (Platform.OS === 'web') {
-      if (confirm('Are you sure you want to delete your account? This action is permanent and cannot be undone. All your data will be permanently removed.')) {
-        deleteAccount().then(() => router.replace('/welcome'));
-      }
-    } else {
-      Alert.alert(
-        'Delete Account',
-        'This action is permanent and cannot be undone. All your data will be permanently removed.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Delete Account', style: 'destructive', onPress: () => deleteAccount().then(() => router.replace('/welcome')) },
-        ]
-      );
-    }
+    setDeleteStep(1);
+    setSelectedReasons([]);
+    setShowDeleteModal(true);
+  };
+
+  const toggleReason = (reason: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setSelectedReasons(prev =>
+      prev.includes(reason) ? prev.filter(r => r !== reason) : [...prev, reason]
+    );
+  };
+
+  const handleConfirmDelete = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+    setShowDeleteModal(false);
+    await deleteAccount();
+    router.replace('/welcome');
+  };
+
+  const closeDeleteModal = () => {
+    setShowDeleteModal(false);
+    setDeleteStep(1);
+    setSelectedReasons([]);
   };
 
   if (!user) return null;
@@ -63,6 +125,9 @@ export default function ProfileScreen() {
   });
 
   const age = Math.floor((Date.now() - new Date(user.dateOfBirth).getTime()) / (365.25 * 24 * 60 * 60 * 1000));
+
+  const walletBalance = user.walletBalance ?? 0;
+  const earnings = user.earnings ?? 0;
 
   return (
     <ScrollView
@@ -86,16 +151,23 @@ export default function ProfileScreen() {
       </View>
 
       <View style={styles.profileSection}>
-        <LinearGradient
-          colors={[Colors.primary, Colors.accent]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.avatarRing}
-        >
-          <View style={styles.avatarInner}>
-            <Image source={{ uri: user.avatar }} style={styles.avatar} />
-          </View>
-        </LinearGradient>
+        <Pressable onPress={handleAvatarPress} disabled={!isEditing}>
+          <LinearGradient
+            colors={[Colors.primary, Colors.accent]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.avatarRing}
+          >
+            <View style={styles.avatarInner}>
+              <Image source={{ uri: user.avatar }} style={styles.avatar} />
+            </View>
+          </LinearGradient>
+          {isEditing && (
+            <View style={styles.cameraOverlay}>
+              <Ionicons name="camera" size={16} color="#fff" />
+            </View>
+          )}
+        </Pressable>
 
         {isEditing ? (
           <TextInput
@@ -191,6 +263,195 @@ export default function ProfileScreen() {
           <Text style={styles.deleteText}>Delete Account</Text>
         </Pressable>
       </View>
+
+      <Modal
+        visible={showAvatarModal}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowAvatarModal(false)}
+      >
+        <Pressable style={styles.modalOverlay} onPress={() => setShowAvatarModal(false)}>
+          <Pressable style={styles.modalContent} onPress={() => {}}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Change Avatar</Text>
+              <Pressable onPress={() => setShowAvatarModal(false)}>
+                <Ionicons name="close" size={24} color={Colors.text} />
+              </Pressable>
+            </View>
+
+            <ScrollView contentContainerStyle={styles.modalAvatarGrid} showsVerticalScrollIndicator={false}>
+              {AVATAR_OPTIONS.map((item) => (
+                <AvatarModalItem
+                  key={item.id}
+                  item={item}
+                  isSelected={user.avatar === item.url}
+                  onPress={() => handleSelectAvatar(item.url)}
+                />
+              ))}
+            </ScrollView>
+
+            <Pressable onPress={handlePickFromGallery} style={({ pressed }) => [styles.modalGalleryButton, pressed && { opacity: 0.8 }]}>
+              <Ionicons name="images-outline" size={20} color={Colors.primaryLight} />
+              <Text style={styles.modalGalleryText}>Choose from Gallery</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      <Modal
+        visible={showDeleteModal}
+        transparent={false}
+        animationType="slide"
+        onRequestClose={closeDeleteModal}
+      >
+        <View style={styles.deleteModalContainer}>
+          <View style={[styles.deleteModalHeader, { paddingTop: insets.top + 12 }]}>
+            <Pressable onPress={() => {
+              if (deleteStep > 1) {
+                setDeleteStep(deleteStep - 1);
+              } else {
+                closeDeleteModal();
+              }
+            }}>
+              <Ionicons name={deleteStep > 1 ? 'arrow-back' : 'close'} size={24} color={Colors.text} />
+            </Pressable>
+            <Text style={styles.deleteModalStepIndicator}>Step {deleteStep} of 3</Text>
+            <View style={{ width: 24 }} />
+          </View>
+
+          <View style={styles.deleteProgressBar}>
+            <View style={[styles.deleteProgressFill, { width: `${(deleteStep / 3) * 100}%` as any }]} />
+          </View>
+
+          <ScrollView style={styles.deleteModalBody} contentContainerStyle={styles.deleteModalBodyContent} showsVerticalScrollIndicator={false}>
+            {deleteStep === 1 && (
+              <View>
+                <View style={styles.deleteStepIconWrap}>
+                  <Ionicons name="chatbubble-ellipses-outline" size={40} color="#FF1744" />
+                </View>
+                <Text style={styles.deleteStepTitle}>Why are you leaving?</Text>
+                <Text style={styles.deleteStepSubtitle}>Please select at least one reason</Text>
+
+                <View style={styles.reasonsList}>
+                  {DELETE_REASONS.map((reason) => {
+                    const isSelected = selectedReasons.includes(reason);
+                    return (
+                      <Pressable
+                        key={reason}
+                        onPress={() => toggleReason(reason)}
+                        style={[styles.reasonItem, isSelected && styles.reasonItemSelected]}
+                      >
+                        <Ionicons
+                          name={isSelected ? 'checkbox' : 'square-outline'}
+                          size={22}
+                          color={isSelected ? '#FF1744' : Colors.textMuted}
+                        />
+                        <Text style={[styles.reasonText, isSelected && styles.reasonTextSelected]}>{reason}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+
+                <Pressable
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    setDeleteStep(2);
+                  }}
+                  disabled={selectedReasons.length === 0}
+                  style={({ pressed }) => [
+                    styles.deleteContinueButton,
+                    selectedReasons.length === 0 && styles.deleteContinueButtonDisabled,
+                    pressed && { opacity: 0.8 },
+                  ]}
+                >
+                  <Text style={styles.deleteContinueText}>Continue</Text>
+                  <Ionicons name="arrow-forward" size={18} color="#fff" />
+                </Pressable>
+              </View>
+            )}
+
+            {deleteStep === 2 && (
+              <View>
+                <View style={styles.deleteStepIconWrap}>
+                  <Ionicons name="wallet-outline" size={40} color="#FF1744" />
+                </View>
+                <Text style={styles.deleteStepTitle}>Wallet Balance Warning</Text>
+
+                <View style={styles.walletWarningCard}>
+                  <Text style={styles.walletLabel}>Your wallet balance</Text>
+                  <Text style={styles.walletAmount}>{'\u20B9'}{walletBalance}</Text>
+                </View>
+
+                {isEarner && earnings > 0 && (
+                  <View style={[styles.walletWarningCard, { marginTop: 12 }]}>
+                    <Text style={styles.walletLabel}>Your earnings</Text>
+                    <Text style={styles.walletAmount}>{'\u20B9'}{earnings}</Text>
+                  </View>
+                )}
+
+                <View style={styles.warningBox}>
+                  <Ionicons name="warning-outline" size={20} color="#FFB74D" />
+                  <Text style={styles.warningText}>
+                    Your wallet balance of {'\u20B9'}{walletBalance} will be permanently forfeited after deletion. This cannot be recovered.
+                  </Text>
+                </View>
+
+                {isEarner && earnings > 0 && (
+                  <View style={[styles.warningBox, { marginTop: 8 }]}>
+                    <Ionicons name="warning-outline" size={20} color="#FFB74D" />
+                    <Text style={styles.warningText}>
+                      Your earnings of {'\u20B9'}{earnings} will also be permanently lost.
+                    </Text>
+                  </View>
+                )}
+
+                <Pressable
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                    setDeleteStep(3);
+                  }}
+                  style={({ pressed }) => [styles.deleteContinueButton, pressed && { opacity: 0.8 }]}
+                >
+                  <Text style={styles.deleteContinueText}>Continue</Text>
+                  <Ionicons name="arrow-forward" size={18} color="#fff" />
+                </Pressable>
+              </View>
+            )}
+
+            {deleteStep === 3 && (
+              <View>
+                <View style={styles.deleteStepIconWrap}>
+                  <Ionicons name="alert-circle-outline" size={48} color="#FF1744" />
+                </View>
+                <Text style={styles.deleteStepTitle}>Delete Account Permanently?</Text>
+                <Text style={styles.deleteFinalWarning}>
+                  This will permanently delete your account, profile, wallet, and all call history. This action cannot be undone.
+                </Text>
+
+                <View style={styles.deleteFinalButtons}>
+                  <Pressable
+                    onPress={() => {
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      closeDeleteModal();
+                    }}
+                    style={({ pressed }) => [styles.deleteCancelButton, pressed && { opacity: 0.8 }]}
+                  >
+                    <Text style={styles.deleteCancelText}>Cancel</Text>
+                  </Pressable>
+
+                  <Pressable
+                    onPress={handleConfirmDelete}
+                    style={({ pressed }) => [styles.deleteConfirmButton, pressed && { opacity: 0.8 }]}
+                  >
+                    <Ionicons name="trash-outline" size={18} color="#fff" />
+                    <Text style={styles.deleteConfirmText}>Delete My Account</Text>
+                  </Pressable>
+                </View>
+              </View>
+            )}
+          </ScrollView>
+        </View>
+      </Modal>
     </ScrollView>
   );
 }
@@ -213,6 +474,7 @@ const styles = StyleSheet.create({
   avatarRing: { width: 100, height: 100, borderRadius: 50, justifyContent: 'center', alignItems: 'center', padding: 3 },
   avatarInner: { width: '100%', height: '100%', borderRadius: 48, overflow: 'hidden', backgroundColor: Colors.background },
   avatar: { width: '100%', height: '100%' },
+  cameraOverlay: { position: 'absolute', bottom: 2, right: 2, width: 30, height: 30, borderRadius: 15, backgroundColor: Colors.primary, justifyContent: 'center', alignItems: 'center', borderWidth: 2, borderColor: Colors.background },
   name: { fontFamily: 'Inter_700Bold', fontSize: 22, color: Colors.text, marginTop: 14 },
   nameInput: { fontFamily: 'Inter_600SemiBold', fontSize: 20, color: Colors.text, marginTop: 14, textAlign: 'center', backgroundColor: Colors.inputBackground, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 10, minWidth: 200, borderWidth: 1, borderColor: Colors.border },
   tagRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
@@ -238,4 +500,44 @@ const styles = StyleSheet.create({
   logoutText: { fontFamily: 'Inter_600SemiBold', fontSize: 15, color: Colors.error },
   deleteButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, backgroundColor: 'rgba(255,23,68,0.06)', borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,23,68,0.15)' },
   deleteText: { fontFamily: 'Inter_600SemiBold', fontSize: 15, color: '#FF1744' },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
+  modalContent: { backgroundColor: Colors.backgroundLight, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '70%' as any, paddingBottom: 34 },
+  modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 16, borderBottomWidth: 0.5, borderBottomColor: Colors.border },
+  modalTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 17, color: Colors.text },
+  modalAvatarGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, padding: 16, justifyContent: 'center' },
+  avatarItem: { width: 64, height: 64, borderRadius: 32, overflow: 'hidden', borderWidth: 3, borderColor: 'transparent', backgroundColor: Colors.card },
+  avatarItemSelected: { borderColor: Colors.primary },
+  avatarImage: { width: '100%', height: '100%' },
+  modalGalleryButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: Colors.card, borderRadius: 14, borderWidth: 1, borderColor: Colors.border, paddingVertical: 14, marginHorizontal: 16, marginTop: 8 },
+  modalGalleryText: { fontFamily: 'Inter_600SemiBold', fontSize: 14, color: Colors.primaryLight },
+
+  deleteModalContainer: { flex: 1, backgroundColor: '#0F0F1A' },
+  deleteModalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 12 },
+  deleteModalStepIndicator: { fontFamily: 'Inter_500Medium', fontSize: 14, color: Colors.textSecondary },
+  deleteProgressBar: { height: 3, backgroundColor: Colors.border, marginHorizontal: 20, borderRadius: 2 },
+  deleteProgressFill: { height: '100%', backgroundColor: '#FF1744', borderRadius: 2 },
+  deleteModalBody: { flex: 1 },
+  deleteModalBodyContent: { padding: 24, paddingBottom: 48 },
+  deleteStepIconWrap: { alignItems: 'center', marginTop: 24, marginBottom: 20 },
+  deleteStepTitle: { fontFamily: 'Inter_700Bold', fontSize: 22, color: Colors.text, textAlign: 'center', marginBottom: 8 },
+  deleteStepSubtitle: { fontFamily: 'Inter_400Regular', fontSize: 14, color: Colors.textSecondary, textAlign: 'center', marginBottom: 24 },
+  reasonsList: { gap: 10, marginBottom: 32 },
+  reasonItem: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: Colors.card, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: Colors.border },
+  reasonItemSelected: { borderColor: '#FF1744', backgroundColor: 'rgba(255,23,68,0.08)' },
+  reasonText: { fontFamily: 'Inter_500Medium', fontSize: 15, color: Colors.text, flex: 1 },
+  reasonTextSelected: { color: '#FF1744' },
+  deleteContinueButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#FF1744', borderRadius: 14, paddingVertical: 16 },
+  deleteContinueButtonDisabled: { opacity: 0.35 },
+  deleteContinueText: { fontFamily: 'Inter_600SemiBold', fontSize: 16, color: '#fff' },
+  walletWarningCard: { backgroundColor: Colors.card, borderRadius: 14, padding: 20, alignItems: 'center', borderWidth: 1, borderColor: Colors.border },
+  walletLabel: { fontFamily: 'Inter_400Regular', fontSize: 13, color: Colors.textSecondary, marginBottom: 6 },
+  walletAmount: { fontFamily: 'Inter_700Bold', fontSize: 32, color: Colors.text },
+  warningBox: { flexDirection: 'row', gap: 10, backgroundColor: 'rgba(255,183,77,0.08)', borderRadius: 12, padding: 14, marginTop: 16, alignItems: 'flex-start', borderWidth: 1, borderColor: 'rgba(255,183,77,0.2)' },
+  warningText: { fontFamily: 'Inter_400Regular', fontSize: 13, color: '#FFB74D', flex: 1, lineHeight: 19 },
+  deleteFinalWarning: { fontFamily: 'Inter_400Regular', fontSize: 15, color: Colors.textSecondary, textAlign: 'center', lineHeight: 22, marginBottom: 40, paddingHorizontal: 12 },
+  deleteFinalButtons: { gap: 12 },
+  deleteCancelButton: { alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.card, borderRadius: 14, paddingVertical: 16, borderWidth: 1, borderColor: Colors.border },
+  deleteCancelText: { fontFamily: 'Inter_600SemiBold', fontSize: 16, color: Colors.text },
+  deleteConfirmButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#FF1744', borderRadius: 14, paddingVertical: 16 },
+  deleteConfirmText: { fontFamily: 'Inter_600SemiBold', fontSize: 16, color: '#fff' },
 });

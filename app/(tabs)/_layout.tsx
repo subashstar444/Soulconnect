@@ -14,12 +14,8 @@ function NativeTabLayout() {
 
   return (
     <NativeTabs>
-      <NativeTabs.Trigger name="index">
-        <Icon sf={{ default: "phone.circle", selected: "phone.circle.fill" }} />
-        <Label>{isEarner ? 'Incoming' : 'History'}</Label>
-      </NativeTabs.Trigger>
       {!isEarner && (
-        <NativeTabs.Trigger name="discover">
+        <NativeTabs.Trigger name="index">
           <Icon sf={{ default: "sparkle.magnifyingglass", selected: "sparkle.magnifyingglass" }} />
           <Label>Discover</Label>
         </NativeTabs.Trigger>
@@ -27,6 +23,10 @@ function NativeTabLayout() {
       <NativeTabs.Trigger name="wallet">
         <Icon sf={{ default: "wallet.pass", selected: "wallet.pass.fill" }} />
         <Label>{isEarner ? 'Earnings' : 'Wallet'}</Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="history">
+        <Icon sf={{ default: "phone.circle", selected: "phone.circle.fill" }} />
+        <Label>{isEarner ? 'Incoming' : 'History'}</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="profile">
         <Icon sf={{ default: "person.circle", selected: "person.circle.fill" }} />
@@ -71,15 +71,6 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: isEarner ? "Incoming" : "History",
-          tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? "call" : "call-outline"} size={24} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="discover"
-        options={{
           title: "Discover",
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? "compass" : "compass-outline"} size={24} color={color} />
@@ -93,6 +84,15 @@ function ClassicTabLayout() {
           title: isEarner ? "Earnings" : "Wallet",
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? "wallet" : "wallet-outline"} size={24} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="history"
+        options={{
+          title: isEarner ? "Incoming" : "History",
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons name={focused ? "call" : "call-outline"} size={24} color={color} />
           ),
         }}
       />

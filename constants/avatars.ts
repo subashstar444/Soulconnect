@@ -1,0 +1,18 @@
+export const AVATAR_OPTIONS = [
+  { id: 'av1', url: 'https://api.dicebear.com/7.x/adventurer/png?seed=1&size=150' },
+  { id: 'av2', url: 'https://api.dicebear.com/7.x/adventurer/png?seed=2&size=150' },
+  { id: 'av3', url: 'https://api.dicebear.com/7.x/adventurer/png?seed=3&size=150' },
+  { id: 'av4', url: 'https://api.dicebear.com/7.x/adventurer/png?seed=4&size=150' },
+  { id: 'av5', url: 'https://api.dicebear.com/7.x/adventurer/png?seed=5&size=150' },
+  { id: 'av6', url: 'https://api.dicebear.com/7.x/adventurer/png?seed=6&size=150' },
+  { id: 'av7', url: 'https://api.dicebear.com/7.x/adventurer/png?seed=7&size=150' },
+  { id: 'av8', url: 'https://api.dicebear.com/7.x/adventurer/png?seed=8&size=150' },
+  { id: 'av9', url: 'https://api.dicebear.com/7.x/adventurer/png?seed=9&size=150' },
+  { id: 'av10', url: 'https://api.dicebear.com/7.x/adventurer/png?seed=10&size=150' },
+  { id: 'av11', url: 'https://api.dicebear.com/7.x/adventurer/png?seed=11&size=150' },
+  { id: 'av12', url: 'https://api.dicebear.com/7.x/adventurer/png?seed=12&size=150' },
+  { id: 'av13', url: 'https://api.dicebear.com/7.x/adventurer/png?seed=13&size=150' },
+  { id: 'av14', url: 'https://api.dicebear.com/7.x/adventurer/png?seed=14&size=150' },
+  { id: 'av15', url: 'https://api.dicebear.com/7.x/adventurer/png?seed=15&size=150' },
+  { id: 'av16', url: 'https://api.dicebear.com/7.x/adventurer/png?seed=16&size=150' },
+];
