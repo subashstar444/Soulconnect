@@ -27,9 +27,10 @@ Preferred communication style: Simple, everyday language.
 - **UI**: React Native components with dark theme (background: `#0F0F1A`, primary: `#6C5CE7`)
 - **State Management**: React Context API (`AuthContext`, `ConnectContext`) + TanStack React Query for server state
 - **Navigation**: expo-router with tab layout (`(tabs)/`) and stack screens
-  - Tabs (Explorer): History, Discover, Wallet, Profile
-  - Tabs (Earner): Incoming, Earnings, Profile (no Discover)
-  - Stack screens: Login, Signup, Call, Verification, Privacy, Terms, About
+  - Tabs (Explorer): Discover (default/1st), Wallet (2nd), History (3rd), Profile (4th)
+  - Tabs (Earner): Earnings (1st), Incoming (2nd), Profile (3rd) - no Discover
+  - Stack screens: Login (Phone+OTP), Signup (Profile Setup), Call, Verification, Privacy, Terms, About
+  - Tab file mapping: index.tsx = Discover, wallet.tsx = Wallet, history.tsx = History, profile.tsx = Profile
 - **Fonts**: Inter (400, 500, 600, 700) via `@expo-google-fonts/inter`
 - **Local Storage**: `@react-native-async-storage/async-storage` for persisting user session and call data
 - **Key Libraries**: expo-haptics, expo-image, expo-linear-gradient, expo-blur, react-native-keyboard-controller, react-native-reanimated, react-native-gesture-handler
@@ -48,16 +49,30 @@ Preferred communication style: Simple, everyday language.
 
 ### Authentication
 
-- **Current Implementation**: Client-side using AsyncStorage. Phone-based login/signup.
+- **Current Implementation**: Client-side using AsyncStorage. Phone+OTP verification required every app open (no cached sessions).
+- **OTP Flow**: Welcome → Phone number → Send OTP → Enter 4-digit code (simulated, accepts "1234") → If existing user: go to tabs; If new: profile setup
+- **Profile Setup**: Name, Avatar (16 sticker options + gallery picker), DOB (18+ enforced), Gender, Role
 - **User Model**: id, name, phone, dateOfBirth, gender (male/female), role (explore/earn), avatar, bio, joinedAt, isVerified, walletBalance, earnings, isOnline, location
 
 ### Calling System
 
 - **Current Implementation**: Client-side using `ConnectContext` and AsyncStorage
 - **Features**: Discover opposite-gender profiles, initiate audio/video calls, call timer, call history tracking
+- **Connection Limits**: Max 2 audio + 2 video calls per profile pair (tracked in AsyncStorage key `soulconnect_connection_limits`)
 - **Demo Users**: 8 female + 8 male demo profiles
 - **Call Pricing**: Audio ₹4, Video ₹8 (deducted from explorer wallet)
 - **Commissions**: Audio ₹1, Video ₹2 (credited to earner)
+
+### Avatar System
+
+- **Options**: 16 Dicebear adventurer avatars (constants/avatars.ts) + device gallery picker
+- **Selection**: Available during signup and in profile edit mode
+- **Library**: expo-image-picker for gallery access
+
+### Account Deletion
+
+- **Multi-step flow**: Step 1 (reason selection) → Step 2 (wallet balance warning) → Step 3 (final confirmation)
+- **Reasons**: Not satisfied, Found alternative, Privacy concerns, Technical issues, Other
 
 ### Wallet System
 
@@ -84,8 +99,14 @@ Preferred communication style: Simple, everyday language.
 - Complete app rebrand from SoulCall to SoulConnect
 - Rebuilt as audio/video calling platform (was chat messaging)
 - Added gender-based roles (Explore/Earn)
-- Phone-based authentication (replacing username/password)
-- Multi-step signup with DOB, gender, role selection
+- Phone+OTP authentication (OTP required every login, no cached sessions, simulated with "1234")
+- Unified login screen: phone entry → OTP verification → existing user login or new user profile setup
+- Profile setup: name, avatar selection (16 stickers + gallery), DOB (18+ enforced), gender, role
+- Reordered tabs: Discover (1st/default) → Wallet (2nd) → History (3rd) → Profile (4th)
+- Tab files renamed: index.tsx = Discover, history.tsx = History
+- Call connection limits: max 2 audio + 2 video per profile pair with usage badges
+- Avatar system with 16 Dicebear stickers + device gallery picker (signup + profile edit)
+- Multi-step account deletion: reason selection → wallet warning → final confirmation
 - Discover screen with opposite-gender profile cards and call buttons
 - Call screen with connecting/ringing/active phases, timer, mute/speaker controls
 - Wallet system with INR pricing and recharge packages
