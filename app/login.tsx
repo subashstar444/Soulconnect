@@ -117,8 +117,7 @@ export default function LoginScreen() {
     <View style={styles.container}>
       <LinearGradient
         colors={['#1A1040', '#0F0F1A', '#0F0F1A']}
-        style={StyleSheet.absoluteFill}
-        pointerEvents="none"
+        style={[StyleSheet.absoluteFill, { pointerEvents: 'none' } as any]}
       />
       <KeyboardAvoidingView
         style={{ flex: 1 }}

@@ -106,7 +106,7 @@ export default function CallScreen() {
     <View style={styles.container}>
       <LinearGradient
         colors={callType === 'video' ? ['#1A0A3E', '#0F0F1A'] : ['#0A1A3E', '#0F0F1A']}
-        style={StyleSheet.absoluteFill}
+        style={[StyleSheet.absoluteFill, { pointerEvents: 'none' } as any]}
       />
 
       <View style={[styles.content, { paddingTop: insets.top + webTopInset + 40 }]}>

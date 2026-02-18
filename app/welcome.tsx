@@ -22,7 +22,7 @@ export default function WelcomeScreen() {
     <View style={styles.container}>
       <LinearGradient
         colors={['#1A1040', '#0F0F1A', '#0F0F1A']}
-        style={StyleSheet.absoluteFill}
+        style={[StyleSheet.absoluteFill, { pointerEvents: 'none' } as any]}
       />
       <ScrollView
         contentContainerStyle={[
