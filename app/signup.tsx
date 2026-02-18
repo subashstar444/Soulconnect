@@ -7,11 +7,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
-import { useAuth, Gender, Role } from '@/contexts/AuthContext';
+import { useAuth, Gender, Role, Language } from '@/contexts/AuthContext';
 import Colors from '@/constants/colors';
-import { AVATAR_OPTIONS } from '@/constants/avatars';
+import { MALE_AVATAR_OPTIONS, FEMALE_AVATAR_OPTIONS } from '@/constants/avatars';
 import * as Haptics from 'expo-haptics';
 
+const LANGUAGES: Language[] = ['Tamil', 'English', 'Hindi', 'Kannada', 'Malayalam', 'Telugu'];
 const DAYS = Array.from({ length: 31 }, (_, i) => (i + 1).toString());
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -42,10 +43,14 @@ export default function SignupScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [activePicker, setActivePicker] = useState<PickerType>(null);
-  const [selectedAvatar, setSelectedAvatar] = useState(AVATAR_OPTIONS[0].url);
+  const [selectedAvatar, setSelectedAvatar] = useState(MALE_AVATAR_OPTIONS[0].url);
   const [galleryImage, setGalleryImage] = useState<string | null>(null);
+  const [selectedLanguages, setSelectedLanguages] = useState<Language[]>([]);
+  const [bio, setBio] = useState('');
 
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
+
+  const avatarOptions = gender === 'female' ? FEMALE_AVATAR_OPTIONS : MALE_AVATAR_OPTIONS;
 
   useEffect(() => {
     if (gender === 'male') {
@@ -53,6 +58,7 @@ export default function SignupScreen() {
     } else if (gender === 'female' && role === '') {
       setRole('');
     }
+    setSelectedAvatar(gender === 'female' ? FEMALE_AVATAR_OPTIONS[0].url : MALE_AVATAR_OPTIONS[0].url);
   }, [gender]);
 
   const getPickerData = (): string[] => {
@@ -115,7 +121,7 @@ export default function SignupScreen() {
 
   const getActiveAvatar = (): string => {
     if (galleryImage) return galleryImage;
-    return selectedAvatar || AVATAR_OPTIONS[0].url;
+    return selectedAvatar || MALE_AVATAR_OPTIONS[0].url;
   };
 
   const handleSignup = async () => {
@@ -125,6 +131,10 @@ export default function SignupScreen() {
     }
     if (!day || !month || !year) {
       setError('Please select your date of birth');
+      return;
+    }
+    if (selectedLanguages.length === 0) {
+      setError('Please select at least one language');
       return;
     }
     if (!gender) {
@@ -157,6 +167,8 @@ export default function SignupScreen() {
       gender: gender as Gender,
       role: role as Role,
       avatar: getActiveAvatar(),
+      languages: selectedLanguages,
+      bio: bio.trim(),
     });
 
     if (success) {
@@ -335,6 +347,42 @@ export default function SignupScreen() {
           </>
         ) : null}
 
+        <Text style={styles.stepLabel}>Language Preference</Text>
+        <Text style={styles.helperText}>Select languages you speak (at least one required)</Text>
+
+        <View style={styles.languageGrid}>
+          {LANGUAGES.map((lang) => {
+            const isSelected = selectedLanguages.includes(lang);
+            return (
+              <Pressable
+                key={lang}
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  setSelectedLanguages(prev =>
+                    prev.includes(lang) ? prev.filter(l => l !== lang) : [...prev, lang]
+                  );
+                }}
+                style={[styles.languageChip, isSelected && styles.languageChipSelected]}
+              >
+                <Text style={[styles.languageChipText, isSelected && styles.languageChipTextSelected]}>{lang}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <Text style={styles.stepLabel}>Bio</Text>
+        <TextInput
+          style={styles.signupBioInput}
+          placeholder="Write a short bio about yourself..."
+          placeholderTextColor={Colors.textMuted}
+          value={bio}
+          onChangeText={setBio}
+          multiline
+          maxLength={150}
+          testID="signup-bio"
+        />
+        <Text style={styles.charCount}>{bio.length}/150</Text>
+
         <Text style={styles.stepLabel}>Choose Avatar</Text>
 
         <View style={styles.avatarPreviewRow}>
@@ -345,7 +393,7 @@ export default function SignupScreen() {
         </View>
 
         <View style={styles.avatarGrid}>
-          {AVATAR_OPTIONS.map((item) => (
+          {avatarOptions.map((item) => (
             <AvatarGridItem
               key={item.id}
               item={item}
@@ -479,4 +527,12 @@ const styles = StyleSheet.create({
   pickerItem: { paddingVertical: 14, paddingHorizontal: 16, borderBottomWidth: 0.5, borderBottomColor: Colors.border },
   pickerItemPressed: { backgroundColor: Colors.card },
   pickerItemText: { fontFamily: 'Inter_400Regular', fontSize: 16, color: Colors.text },
+  languageGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 14 },
+  languageChip: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20, backgroundColor: Colors.inputBackground, borderWidth: 1, borderColor: Colors.border },
+  languageChipSelected: { backgroundColor: Colors.primary, borderColor: Colors.primary },
+  languageChipText: { fontFamily: 'Inter_500Medium', fontSize: 14, color: Colors.textSecondary },
+  languageChipTextSelected: { color: '#fff' },
+  helperText: { fontFamily: 'Inter_400Regular', fontSize: 13, color: Colors.textMuted, marginBottom: 12 },
+  signupBioInput: { fontFamily: 'Inter_400Regular', fontSize: 14, color: Colors.text, backgroundColor: Colors.inputBackground, borderRadius: 14, borderWidth: 1, borderColor: Colors.border, paddingHorizontal: 16, paddingVertical: 12, minHeight: 80, textAlignVertical: 'top', marginBottom: 4 },
+  charCount: { fontFamily: 'Inter_400Regular', fontSize: 12, color: Colors.textMuted, textAlign: 'right', marginBottom: 14 },
 });

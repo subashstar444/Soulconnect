@@ -35,8 +35,12 @@ export default function LoginScreen() {
   }, [resendTimer]);
 
   const handleSendOtp = () => {
-    if (!phone.trim()) {
-      setError('Please enter your phone number');
+    if (phone.length !== 10) {
+      setError('Please enter a valid 10-digit mobile number');
+      return;
+    }
+    if (!/^[6-9]\d{9}$/.test(phone)) {
+      setError('Please enter a valid Indian mobile number');
       return;
     }
     setError('');
@@ -101,11 +105,11 @@ export default function LoginScreen() {
     setIsSubmitting(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
-    const existingUser = await loginWithPhone(phone.trim());
+    const existingUser = await loginWithPhone('+91' + phone.trim());
     if (existingUser) {
       router.replace('/(tabs)');
     } else {
-      router.replace({ pathname: '/signup', params: { phone: phone.trim() } });
+      router.replace({ pathname: '/signup', params: { phone: '+91' + phone.trim() } });
     }
     setIsSubmitting(false);
   };
@@ -142,8 +146,8 @@ export default function LoginScreen() {
         <Text style={styles.title}>{otpSent ? 'Verify OTP' : 'Welcome'}</Text>
         <Text style={styles.subtitle}>
           {otpSent
-            ? `Enter the 4-digit code sent to ${phone}`
-            : 'Sign in with your phone number'}
+            ? `Enter the 4-digit code sent to +91 ${phone}`
+            : 'Sign in with your Indian mobile number'}
         </Text>
 
         {error ? (
@@ -156,14 +160,18 @@ export default function LoginScreen() {
         {!otpSent ? (
           <>
             <View style={styles.inputWrapper}>
-              <Ionicons name="phone-portrait-outline" size={20} color={Colors.textMuted} style={styles.inputIcon} />
+              <View style={styles.countryCode}>
+                <Text style={styles.countryCodeText}>+91</Text>
+              </View>
+              <View style={styles.inputDivider} />
               <TextInput
                 style={styles.input}
-                placeholder="Phone Number"
+                placeholder="10-digit mobile number"
                 placeholderTextColor={Colors.textMuted}
                 value={phone}
-                onChangeText={setPhone}
-                keyboardType="numeric"
+                onChangeText={(text) => setPhone(text.replace(/[^0-9]/g, ''))}
+                keyboardType="number-pad"
+                maxLength={10}
                 autoCorrect={false}
                 testID="login-phone"
               />
@@ -274,6 +282,9 @@ const styles = StyleSheet.create({
   errorText: { fontFamily: 'Inter_400Regular', fontSize: 13, color: Colors.error, flex: 1 },
   inputWrapper: { flexDirection: 'row', alignItems: 'center', backgroundColor: Colors.inputBackground, borderRadius: 14, borderWidth: 1, borderColor: Colors.border, marginBottom: 14, paddingHorizontal: 14, height: 54 },
   inputIcon: { marginRight: 10 },
+  countryCode: { paddingHorizontal: 12, paddingVertical: 4, backgroundColor: 'rgba(108,92,231,0.15)', borderRadius: 8, marginRight: 8 },
+  countryCodeText: { fontFamily: 'Inter_600SemiBold', fontSize: 15, color: Colors.primaryLight },
+  inputDivider: { width: 1, height: 24, backgroundColor: Colors.border, marginRight: 10 },
   input: { flex: 1, fontFamily: 'Inter_400Regular', fontSize: 15, color: Colors.text, height: '100%' as any },
   otpContainer: { flexDirection: 'row', justifyContent: 'center', gap: 14, marginBottom: 24 },
   otpBox: {

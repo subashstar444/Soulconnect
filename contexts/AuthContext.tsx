@@ -1,8 +1,9 @@
-import React, { createContext, useContext, useState, useMemo, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export type Gender = 'male' | 'female';
 export type Role = 'explore' | 'earn';
+export type Language = 'Tamil' | 'English' | 'Hindi' | 'Kannada' | 'Malayalam' | 'Telugu';
 
 export interface User {
   id: string;
@@ -19,6 +20,7 @@ export interface User {
   earnings: number;
   isOnline: boolean;
   location?: { lat: number; lng: number };
+  languages: Language[];
 }
 
 interface AuthContextValue {
@@ -34,6 +36,8 @@ interface AuthContextValue {
     gender: Gender;
     role: Role;
     avatar?: string;
+    languages?: Language[];
+    bio?: string;
   }) => Promise<boolean>;
   logout: () => Promise<void>;
   updateProfile: (updates: Partial<User>) => Promise<void>;
@@ -62,7 +66,21 @@ const FEMALE_AVATARS = [
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [isLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    loadUser();
+  }, []);
+
+  const loadUser = async () => {
+    try {
+      const userData = await AsyncStorage.getItem('soulconnect_current_user');
+      if (userData) {
+        setUser(JSON.parse(userData));
+      }
+    } catch {}
+    setIsLoading(false);
+  };
 
   const loginWithPhone = async (phone: string): Promise<User | null> => {
     try {
@@ -71,6 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const found = users.find(u => u.phone === phone);
       if (found) {
         setUser(found);
+        await AsyncStorage.setItem('soulconnect_current_user', JSON.stringify(found));
         return found;
       }
       return null;
@@ -91,6 +110,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     gender: Gender;
     role: Role;
     avatar?: string;
+    languages?: Language[];
+    bio?: string;
   }): Promise<boolean> => {
     try {
       const id = Date.now().toString() + Math.random().toString(36).substr(2, 9);
@@ -103,12 +124,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         gender: data.gender,
         role: data.role,
         avatar: data.avatar || avatars[Math.floor(Math.random() * avatars.length)],
-        bio: '',
+        bio: data.bio || '',
         joinedAt: Date.now(),
         isVerified: data.role === 'explore',
         walletBalance: data.role === 'explore' ? 50 : 0,
         earnings: 0,
         isOnline: true,
+        languages: data.languages || ['English'],
       };
 
       const usersData = await AsyncStorage.getItem('soulconnect_users');
@@ -120,6 +142,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       users.push(newUser);
       await AsyncStorage.setItem('soulconnect_users', JSON.stringify(users));
+      await AsyncStorage.setItem('soulconnect_current_user', JSON.stringify(newUser));
       setUser(newUser);
       return true;
     } catch {
@@ -128,6 +151,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async () => {
+    await AsyncStorage.removeItem('soulconnect_current_user');
     setUser(null);
   };
 
@@ -140,6 +164,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const allKeys = await AsyncStorage.getAllKeys();
     const appKeys = allKeys.filter(k => k.startsWith('soulconnect_call') || k.startsWith('soulconnect_chat'));
     if (appKeys.length > 0) await AsyncStorage.multiRemove(appKeys);
+    await AsyncStorage.removeItem('soulconnect_current_user');
     setUser(null);
   };
 
@@ -155,6 +180,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       users[idx] = updated;
       await AsyncStorage.setItem('soulconnect_users', JSON.stringify(users));
     }
+    await AsyncStorage.setItem('soulconnect_current_user', JSON.stringify(updated));
   };
 
   const addBalance = async (amount: number) => {

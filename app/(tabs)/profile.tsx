@@ -8,7 +8,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuth } from '@/contexts/AuthContext';
 import Colors from '@/constants/colors';
-import { AVATAR_OPTIONS } from '@/constants/avatars';
+import { MALE_AVATAR_OPTIONS, FEMALE_AVATAR_OPTIONS } from '@/constants/avatars';
 import * as Haptics from 'expo-haptics';
 
 const DELETE_REASONS = [
@@ -198,6 +198,12 @@ export default function ProfileScreen() {
           <View style={[styles.tag, { backgroundColor: 'rgba(255,255,255,0.06)' }]}>
             <Text style={[styles.tagText, { color: Colors.textSecondary }]}>{age} yrs</Text>
           </View>
+          {user.languages && user.languages.length > 0 && (
+            <View style={[styles.tag, { backgroundColor: 'rgba(0,210,160,0.1)' }]}>
+              <Ionicons name="language-outline" size={14} color={Colors.success} />
+              <Text style={[styles.tagText, { color: Colors.success }]}>{user.languages.join(', ')}</Text>
+            </View>
+          )}
         </View>
 
         {isEditing ? (
@@ -280,7 +286,7 @@ export default function ProfileScreen() {
             </View>
 
             <ScrollView contentContainerStyle={styles.modalAvatarGrid} showsVerticalScrollIndicator={false}>
-              {AVATAR_OPTIONS.map((item) => (
+              {(user?.gender === 'female' ? FEMALE_AVATAR_OPTIONS : MALE_AVATAR_OPTIONS).map((item) => (
                 <AvatarModalItem
                   key={item.id}
                   item={item}

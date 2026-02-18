@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useConnect, ConnectUser } from '@/contexts/ConnectContext';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth, Language } from '@/contexts/AuthContext';
 import Colors from '@/constants/colors';
 import * as Haptics from 'expo-haptics';
 
@@ -36,6 +36,16 @@ function UserCard({ person, onAudioCall, onVideoCall, audioCounts, videoCounts }
         </View>
       </View>
       {person.bio ? <Text style={styles.cardBio} numberOfLines={2}>{person.bio}</Text> : null}
+
+      {person.languages && person.languages.length > 0 && (
+        <View style={styles.languageTags}>
+          {person.languages.map(lang => (
+            <View key={lang} style={styles.langTag}>
+              <Text style={styles.langTagText}>{lang}</Text>
+            </View>
+          ))}
+        </View>
+      )}
 
       {(audioCounts > 0 || videoCounts > 0) && (
         <View style={styles.limitBadges}>
@@ -97,7 +107,7 @@ function UserCard({ person, onAudioCall, onVideoCall, audioCounts, videoCounts }
 export default function DiscoverScreen() {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const { getFilteredUsers, checkConnectionLimit, getConnectionCount } = useConnect();
+  const { getFilteredUsers, checkConnectionLimit, getConnectionCount, findRandomMatch } = useConnect();
   const [search, setSearch] = useState('');
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
 
@@ -143,6 +153,38 @@ export default function DiscoverScreen() {
     router.push({ pathname: '/call', params: { userId: person.id, userName: person.name, userAvatar: person.avatar, callType: 'video' } });
   };
 
+  const handleRandomCall = (type: 'audio' | 'video') => {
+    if (!user) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+
+    const match = findRandomMatch(
+      user.id,
+      user.gender,
+      user.languages || ['English'] as Language[],
+      user.location,
+      type
+    );
+
+    if (!match) {
+      Alert.alert(
+        'No Match Found',
+        'No compatible users are available right now. Try again later.',
+        [{ text: 'OK' }]
+      );
+      return;
+    }
+
+    router.push({
+      pathname: '/call',
+      params: {
+        userId: match.id,
+        userName: match.name,
+        userAvatar: match.avatar,
+        callType: type,
+      },
+    });
+  };
+
   if (user?.role === 'earn') {
     return (
       <View style={[styles.container, { paddingTop: insets.top + webTopInset + 40 }]}>
@@ -182,6 +224,29 @@ export default function DiscoverScreen() {
             <Ionicons name="close-circle" size={18} color={Colors.textMuted} />
           </Pressable>
         )}
+      </View>
+
+      <View style={styles.randomCallSection}>
+        <Text style={styles.randomCallTitle}>Quick Connect</Text>
+        <Text style={styles.randomCallSubtitle}>Auto-match based on your preferences</Text>
+        <View style={styles.randomCallButtons}>
+          <Pressable
+            onPress={() => handleRandomCall('audio')}
+            style={({ pressed }) => [styles.randomCallBtn, styles.randomAudioBtn, pressed && { opacity: 0.8 }]}
+          >
+            <Ionicons name="headset" size={24} color="#fff" />
+            <Text style={styles.randomCallBtnText}>Random Audio</Text>
+            <Text style={styles.randomCallPrice}>{'\u20B9'}4</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => handleRandomCall('video')}
+            style={({ pressed }) => [styles.randomCallBtn, styles.randomVideoBtn, pressed && { opacity: 0.8 }]}
+          >
+            <Ionicons name="videocam" size={24} color="#fff" />
+            <Text style={styles.randomCallBtnText}>Random Video</Text>
+            <Text style={styles.randomCallPrice}>{'\u20B9'}8</Text>
+          </Pressable>
+        </View>
       </View>
 
       <FlatList
@@ -254,4 +319,16 @@ const styles = StyleSheet.create({
   earnNotice: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 40 },
   earnTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 20, color: Colors.text, marginTop: 16, marginBottom: 8 },
   earnDesc: { fontFamily: 'Inter_400Regular', fontSize: 14, color: Colors.textSecondary, textAlign: 'center', lineHeight: 21 },
+  randomCallSection: { marginHorizontal: 16, marginBottom: 16, backgroundColor: Colors.card, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: Colors.border },
+  randomCallTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 16, color: Colors.text, marginBottom: 4 },
+  randomCallSubtitle: { fontFamily: 'Inter_400Regular', fontSize: 13, color: Colors.textSecondary, marginBottom: 12 },
+  randomCallButtons: { flexDirection: 'row' as const, gap: 10 },
+  randomCallBtn: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const, paddingVertical: 14, borderRadius: 12, gap: 4 },
+  randomAudioBtn: { backgroundColor: Colors.success },
+  randomVideoBtn: { backgroundColor: Colors.primary },
+  randomCallBtnText: { fontFamily: 'Inter_600SemiBold', fontSize: 13, color: '#fff' },
+  randomCallPrice: { fontFamily: 'Inter_400Regular', fontSize: 12, color: 'rgba(255,255,255,0.7)' },
+  languageTags: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 6, marginBottom: 10 },
+  langTag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: 'rgba(0,210,160,0.1)' },
+  langTagText: { fontFamily: 'Inter_500Medium', fontSize: 11, color: Colors.success },
 });
