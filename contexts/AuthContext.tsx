@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useMemo, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useMemo, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export type Gender = 'male' | 'female';
@@ -26,6 +26,7 @@ interface AuthContextValue {
   isLoading: boolean;
   isAuthenticated: boolean;
   login: (phone: string) => Promise<boolean>;
+  loginWithPhone: (phone: string) => Promise<User | null>;
   signup: (data: {
     name: string;
     phone: string;
@@ -60,39 +61,26 @@ const FEMALE_AVATARS = [
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading] = useState(false);
 
-  useEffect(() => {
-    loadUser();
-  }, []);
-
-  const loadUser = async () => {
-    try {
-      const userData = await AsyncStorage.getItem('soulconnect_user');
-      if (userData) {
-        setUser(JSON.parse(userData));
-      }
-    } catch (e) {
-      console.error('Failed to load user:', e);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const login = async (phone: string): Promise<boolean> => {
+  const loginWithPhone = async (phone: string): Promise<User | null> => {
     try {
       const usersData = await AsyncStorage.getItem('soulconnect_users');
       const users: User[] = usersData ? JSON.parse(usersData) : [];
       const found = users.find(u => u.phone === phone);
       if (found) {
         setUser(found);
-        await AsyncStorage.setItem('soulconnect_user', JSON.stringify(found));
-        return true;
+        return found;
       }
-      return false;
+      return null;
     } catch {
-      return false;
+      return null;
     }
+  };
+
+  const login = async (phone: string): Promise<boolean> => {
+    const found = await loginWithPhone(phone);
+    return !!found;
   };
 
   const signup = async (data: {
@@ -130,7 +118,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       users.push(newUser);
       await AsyncStorage.setItem('soulconnect_users', JSON.stringify(users));
-      await AsyncStorage.setItem('soulconnect_user', JSON.stringify(newUser));
       setUser(newUser);
       return true;
     } catch {
@@ -139,7 +126,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async () => {
-    await AsyncStorage.removeItem('soulconnect_user');
     setUser(null);
   };
 
@@ -149,7 +135,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const users: User[] = usersData ? JSON.parse(usersData) : [];
     const filtered = users.filter(u => u.id !== user.id);
     await AsyncStorage.setItem('soulconnect_users', JSON.stringify(filtered));
-    await AsyncStorage.removeItem('soulconnect_user');
     const allKeys = await AsyncStorage.getAllKeys();
     const appKeys = allKeys.filter(k => k.startsWith('soulconnect_call') || k.startsWith('soulconnect_chat'));
     if (appKeys.length > 0) await AsyncStorage.multiRemove(appKeys);
@@ -160,7 +145,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) return;
     const updated = { ...user, ...updates };
     setUser(updated);
-    await AsyncStorage.setItem('soulconnect_user', JSON.stringify(updated));
 
     const usersData = await AsyncStorage.getItem('soulconnect_users');
     const users: User[] = usersData ? JSON.parse(usersData) : [];
@@ -192,6 +176,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isLoading,
     isAuthenticated: !!user,
     login,
+    loginWithPhone,
     signup,
     logout,
     updateProfile,

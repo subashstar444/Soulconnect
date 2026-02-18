@@ -66,7 +66,7 @@ export default function WelcomeScreen() {
         <Pressable
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-            router.push('/signup');
+            router.push('/login');
           }}
           style={({ pressed }) => [styles.primaryBtn, pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] }]}
           testID="welcome-signup"
@@ -77,19 +77,8 @@ export default function WelcomeScreen() {
             end={{ x: 1, y: 0 }}
             style={styles.btnGradient}
           >
-            <Text style={styles.primaryBtnText}>Get Started</Text>
+            <Text style={styles.primaryBtnText}>Sign In</Text>
           </LinearGradient>
-        </Pressable>
-
-        <Pressable
-          onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            router.push('/login');
-          }}
-          style={({ pressed }) => [styles.secondaryBtn, pressed && { opacity: 0.8 }]}
-          testID="welcome-login"
-        >
-          <Text style={styles.secondaryBtnText}>I already have an account</Text>
         </Pressable>
 
         <View style={styles.legalRow}>
@@ -120,11 +109,9 @@ const styles = StyleSheet.create({
   featureIconWrap: { width: 40, height: 40, borderRadius: 10, backgroundColor: 'rgba(108,92,231,0.12)', justifyContent: 'center', alignItems: 'center', marginBottom: 10 },
   featureTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 14, color: Colors.text, marginBottom: 4 },
   featureDesc: { fontFamily: 'Inter_400Regular', fontSize: 12, color: Colors.textSecondary, lineHeight: 17 },
-  primaryBtn: { borderRadius: 14, overflow: 'hidden', marginBottom: 12 },
+  primaryBtn: { borderRadius: 14, overflow: 'hidden', marginBottom: 24 },
   btnGradient: { paddingVertical: 16, alignItems: 'center' },
   primaryBtnText: { fontFamily: 'Inter_600SemiBold', fontSize: 16, color: '#fff' },
-  secondaryBtn: { paddingVertical: 14, alignItems: 'center', borderRadius: 14, borderWidth: 1, borderColor: Colors.border, marginBottom: 24 },
-  secondaryBtnText: { fontFamily: 'Inter_500Medium', fontSize: 15, color: Colors.textSecondary },
   legalRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
   legalLink: { fontFamily: 'Inter_400Regular', fontSize: 13, color: Colors.primaryLight, textDecorationLine: 'underline' },
   legalDot: { fontFamily: 'Inter_400Regular', fontSize: 13, color: Colors.textMuted },

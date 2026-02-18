@@ -1,0 +1,215 @@
+1. App Navigation Order (After Login)
+
+After successful OTP verification and profile setup, the app navigation order must be:
+
+Discover (First Page – Default)
+
+Calls / Wallet / Notifications (Second Page)
+
+History (Third Page)
+
+History Page
+
+Shows:
+
+Audio call history
+
+Video call history
+
+Date, duration, and type
+
+No call actions allowed from history (view-only)
+
+2. Call Connection Limitation (Anti-Repetition Rule)
+
+To prevent repeated connections and misuse:
+
+Connection Rules (Per Profile Pair)
+
+One profile can connect with the same profile only 4 times in total
+
+Audio Calls → Maximum 2 times
+
+Video Calls → Maximum 2 times
+
+After reaching the limit:
+
+Further connection attempts must be blocked
+
+User must be matched with a new random profile
+
+Enforcement
+
+This rule applies bi-directionally
+
+Stored and enforced at backend level
+
+Works for both Explorer and Earn flows
+
+3. Login, OTP & Age Restriction Flow (STRICT)
+First Screen (Before Login)
+
+Phone Number Input
+
+OTP Verification
+
+No other fields visible before OTP verification
+
+OTP Rules
+
+OTP verification is mandatory for:
+
+First-time login
+
+Every login
+
+App re-install
+
+Existing accounts
+
+No session bypass is allowed.
+
+Post-OTP Profile Setup (Second Step)
+
+Only after OTP success, ask:
+
+Name
+
+Date of Birth (calendar selector)
+
+Gender:
+
+Male
+
+Female
+
+Role:
+
+Explore
+
+Earn (Female only)
+
+Age Restriction
+
+App is STRICTLY 18+
+
+Date of Birth validation:
+
+If age < 18 → account creation blocked
+
+Age verification must be enforced in backend logic
+
+4. Profile Picture Rules
+Avatar System (Mandatory)
+
+Provide 15+ selectable avatar stickers
+
+Avatars are default profile images
+
+Gallery Option
+
+Users may also:
+
+Select profile image from device gallery
+
+Camera access is optional (not mandatory)
+
+Rules
+
+One active profile image only
+
+Admin moderation applies to gallery images
+
+5. Discover Page – Core Matching View
+
+Discover page shows:
+
+Matched profiles based on:
+
+Location proximity (highest priority)
+
+Age compatibility (±3 years preferred)
+
+Gender role logic
+
+Availability
+
+Discover is:
+
+Read-only browsing
+
+Call initiation happens from this page (Explorer users only)
+
+6. Account Deletion Flow (Mandatory Confirmation)
+
+When a user selects Delete Account, the app must show:
+
+Step 1: Reason Selection (Required)
+
+User must select at least one reason:
+
+Not satisfied with app
+
+Found a better alternative
+
+Privacy concerns
+
+Technical issues
+
+Other
+
+Step 2: Wallet Balance Confirmation
+
+Display current wallet balance
+
+Show warning:
+
+“Wallet balance will be forfeited after deletion”
+
+Step 3: Final Confirmation
+
+Explicit confirmation required
+
+Backend permanently deletes:
+
+Account
+
+Profile
+
+Wallet
+
+Call history
+
+Deletion must comply with Google Play account deletion policies.
+
+7. OTP Security & Backend Enforcement
+
+OTP must be:
+
+Verified every login
+
+Linked to phone number only
+
+No auto-login or cached sessions
+
+Backend validates OTP on every authentication attempt
+
+8. Compliance & Safety Summary
+
+SoulConnect must ensure:
+
+18+ enforcement
+
+Transparent call limits
+
+Fair wallet usage
+
+Clear consent for calls
+
+User-controlled account deletion
+
+Secure authentication
+
+No misleading behavior
+
+All behaviors must match Play Store listing and in-app experience.

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, Pressable, StyleSheet, Platform, ScrollView, Modal, FlatList } from 'react-native';
-import { router } from 'expo-router';
+import { View, Text, TextInput, Pressable, StyleSheet, Platform, Modal, FlatList } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -14,15 +14,15 @@ const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
-const YEARS = Array.from({ length: 80 }, (_, i) => (new Date().getFullYear() - 13 - i).toString());
+const YEARS = Array.from({ length: 63 }, (_, i) => (new Date().getFullYear() - 18 - i).toString());
 
 type PickerType = 'day' | 'month' | 'year' | null;
 
 export default function SignupScreen() {
   const insets = useSafeAreaInsets();
   const { signup } = useAuth();
+  const { phone: phoneParam } = useLocalSearchParams<{ phone: string }>();
   const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
   const [day, setDay] = useState('');
   const [month, setMonth] = useState('');
   const [year, setYear] = useState('');
@@ -64,13 +64,20 @@ export default function SignupScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   };
 
+  const calculateAge = (dateOfBirth: string): number => {
+    const today = new Date();
+    const dob = new Date(dateOfBirth);
+    let age = today.getFullYear() - dob.getFullYear();
+    const monthDiff = today.getMonth() - dob.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
+      age--;
+    }
+    return age;
+  };
+
   const handleSignup = async () => {
     if (!name.trim()) {
       setError('Please enter your name');
-      return;
-    }
-    if (!phone.trim()) {
-      setError('Please enter your phone number');
       return;
     }
     if (!day || !month || !year) {
@@ -86,16 +93,23 @@ export default function SignupScreen() {
       return;
     }
 
+    const monthIndex = MONTHS.indexOf(month) + 1;
+    const dateOfBirth = `${year}-${monthIndex.toString().padStart(2, '0')}-${day.padStart(2, '0')}`;
+
+    const age = calculateAge(dateOfBirth);
+    if (age < 18) {
+      setError('You must be 18 or older to use SoulConnect');
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      return;
+    }
+
     setError('');
     setIsSubmitting(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
-    const monthIndex = MONTHS.indexOf(month) + 1;
-    const dateOfBirth = `${year}-${monthIndex.toString().padStart(2, '0')}-${day.padStart(2, '0')}`;
-
     const success = await signup({
       name: name.trim(),
-      phone: phone.trim(),
+      phone: phoneParam || '',
       dateOfBirth,
       gender: gender as Gender,
       role: role as Role,
@@ -104,7 +118,7 @@ export default function SignupScreen() {
     if (success) {
       router.replace('/(tabs)');
     } else {
-      setError('Phone number already registered. Try signing in.');
+      setError('Something went wrong. Please try again.');
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     }
     setIsSubmitting(false);
@@ -139,8 +153,8 @@ export default function SignupScreen() {
           </LinearGradient>
         </View>
 
-        <Text style={styles.title}>Create Account</Text>
-        <Text style={styles.subtitle}>Join SoulConnect</Text>
+        <Text style={styles.title}>Complete Profile</Text>
+        <Text style={styles.subtitle}>Set up your SoulConnect profile</Text>
 
         {error ? (
           <View style={styles.errorContainer}>
@@ -149,7 +163,12 @@ export default function SignupScreen() {
           </View>
         ) : null}
 
-        <Text style={styles.stepLabel}>Step 1: Your Details</Text>
+        <View style={styles.phoneVerifiedRow}>
+          <Ionicons name="checkmark-circle" size={18} color={Colors.success} />
+          <Text style={styles.phoneVerifiedText}>Phone verified: {phoneParam}</Text>
+        </View>
+
+        <Text style={styles.stepLabel}>Your Name</Text>
 
         <View style={styles.inputWrapper}>
           <Ionicons name="person-outline" size={20} color={Colors.textMuted} style={styles.inputIcon} />
@@ -163,21 +182,7 @@ export default function SignupScreen() {
           />
         </View>
 
-        <View style={styles.inputWrapper}>
-          <Ionicons name="phone-portrait-outline" size={20} color={Colors.textMuted} style={styles.inputIcon} />
-          <TextInput
-            style={styles.input}
-            placeholder="Phone Number"
-            placeholderTextColor={Colors.textMuted}
-            value={phone}
-            onChangeText={setPhone}
-            keyboardType="numeric"
-            autoCorrect={false}
-            testID="signup-phone"
-          />
-        </View>
-
-        <Text style={styles.stepLabel}>Step 2: Date of Birth</Text>
+        <Text style={styles.stepLabel}>Date of Birth</Text>
 
         <View style={styles.dobRow}>
           <Pressable
@@ -214,7 +219,7 @@ export default function SignupScreen() {
           </Pressable>
         </View>
 
-        <Text style={styles.stepLabel}>Step 3: Gender</Text>
+        <Text style={styles.stepLabel}>Gender</Text>
 
         <View style={styles.toggleRow}>
           <Pressable
@@ -238,7 +243,7 @@ export default function SignupScreen() {
 
         {gender ? (
           <>
-            <Text style={styles.stepLabel}>Step 4: Role</Text>
+            <Text style={styles.stepLabel}>Role</Text>
 
             {gender === 'male' ? (
               <View style={styles.roleSection}>
@@ -302,12 +307,6 @@ export default function SignupScreen() {
           </LinearGradient>
         </Pressable>
 
-        <Pressable onPress={() => router.push('/login')} style={styles.loginLink} testID="goto-login">
-          <Text style={styles.loginText}>
-            Already have an account? <Text style={styles.loginHighlight}>Sign In</Text>
-          </Text>
-        </Pressable>
-
         <View style={styles.legalRow}>
           <Pressable onPress={() => router.push('/privacy')}>
             <Text style={styles.legalLink}>Privacy Policy</Text>
@@ -362,7 +361,9 @@ const styles = StyleSheet.create({
   iconContainer: { alignItems: 'center', marginBottom: 32 },
   iconGradient: { width: 72, height: 72, borderRadius: 20, justifyContent: 'center', alignItems: 'center' },
   title: { fontFamily: 'Inter_700Bold', fontSize: 28, color: Colors.text, textAlign: 'center', marginBottom: 8 },
-  subtitle: { fontFamily: 'Inter_400Regular', fontSize: 15, color: Colors.textSecondary, textAlign: 'center', marginBottom: 32 },
+  subtitle: { fontFamily: 'Inter_400Regular', fontSize: 15, color: Colors.textSecondary, textAlign: 'center', marginBottom: 24 },
+  phoneVerifiedRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(0,210,160,0.1)', paddingHorizontal: 16, paddingVertical: 12, borderRadius: 12, marginBottom: 20 },
+  phoneVerifiedText: { fontFamily: 'Inter_500Medium', fontSize: 14, color: Colors.success },
   errorContainer: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(255,82,82,0.1)', paddingHorizontal: 16, paddingVertical: 12, borderRadius: 12, marginBottom: 16 },
   errorText: { fontFamily: 'Inter_400Regular', fontSize: 13, color: Colors.error, flex: 1 },
   stepLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 15, color: Colors.primaryLight, marginBottom: 12, marginTop: 8 },
@@ -388,9 +389,6 @@ const styles = StyleSheet.create({
   buttonPressed: { opacity: 0.9, transform: [{ scale: 0.98 }] },
   buttonDisabled: { opacity: 0.6 },
   signupButtonText: { fontFamily: 'Inter_600SemiBold', fontSize: 16, color: '#fff' },
-  loginLink: { alignItems: 'center', paddingVertical: 8 },
-  loginText: { fontFamily: 'Inter_400Regular', fontSize: 14, color: Colors.textSecondary },
-  loginHighlight: { fontFamily: 'Inter_600SemiBold', color: Colors.primary },
   legalRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 16 },
   legalLink: { fontFamily: 'Inter_400Regular', fontSize: 13, color: Colors.primaryLight, textDecorationLine: 'underline' },
   legalDot: { fontFamily: 'Inter_400Regular', fontSize: 13, color: Colors.textMuted },
