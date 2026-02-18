@@ -18,6 +18,7 @@ interface AuthContextValue {
   signup: (username: string, password: string, displayName: string) => Promise<boolean>;
   logout: () => Promise<void>;
   updateProfile: (updates: Partial<User>) => Promise<void>;
+  deleteAccount: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -101,6 +102,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   };
 
+  const deleteAccount = async () => {
+    if (!user) return;
+    const usersData = await AsyncStorage.getItem('soulcall_users');
+    const users: User[] = usersData ? JSON.parse(usersData) : [];
+    const filtered = users.filter(u => u.id !== user.id);
+    await AsyncStorage.setItem('soulcall_users', JSON.stringify(filtered));
+    await AsyncStorage.removeItem('soulcall_user');
+    const chatKeys = await AsyncStorage.getAllKeys();
+    const chatRelated = chatKeys.filter(k => k.startsWith('soulcall_chat') || k.startsWith('soulcall_messages'));
+    if (chatRelated.length > 0) {
+      await AsyncStorage.multiRemove(chatRelated);
+    }
+    setUser(null);
+  };
+
   const updateProfile = async (updates: Partial<User>) => {
     if (!user) return;
     const updated = { ...user, ...updates };
@@ -124,6 +140,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signup,
     logout,
     updateProfile,
+    deleteAccount,
   }), [user, isLoading]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

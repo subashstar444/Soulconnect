@@ -125,6 +125,16 @@ export default function LoginScreen() {
             Don't have an account? <Text style={styles.signupHighlight}>Sign Up</Text>
           </Text>
         </Pressable>
+
+        <View style={styles.legalRow}>
+          <Pressable onPress={() => router.push('/privacy')}>
+            <Text style={styles.legalLink}>Privacy Policy</Text>
+          </Pressable>
+          <Text style={styles.legalDot}> | </Text>
+          <Pressable onPress={() => router.push('/terms')}>
+            <Text style={styles.legalLink}>Terms of Use</Text>
+          </Pressable>
+        </View>
       </KeyboardAwareScrollViewCompat>
     </View>
   );
@@ -152,4 +162,7 @@ const styles = StyleSheet.create({
   signupLink: { alignItems: 'center', paddingVertical: 8 },
   signupText: { fontFamily: 'Inter_400Regular', fontSize: 14, color: Colors.textSecondary },
   signupHighlight: { fontFamily: 'Inter_600SemiBold', color: Colors.primary },
+  legalRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 16 },
+  legalLink: { fontFamily: 'Inter_400Regular', fontSize: 13, color: Colors.primaryLight, textDecorationLine: 'underline' },
+  legalDot: { fontFamily: 'Inter_400Regular', fontSize: 13, color: Colors.textMuted },
 });

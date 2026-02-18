@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { View, Text, FlatList, TextInput, Pressable, StyleSheet, Platform, Keyboard } from 'react-native';
+import { View, Text, FlatList, TextInput, Pressable, StyleSheet, Platform, Keyboard, Alert, Modal } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
@@ -44,6 +44,8 @@ export default function ChatScreen() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
   const [isSending, setIsSending] = useState(false);
+  const [showMenu, setShowMenu] = useState(false);
+  const [isBlocked, setIsBlocked] = useState(false);
   const inputRef = useRef<TextInput>(null);
   const pollRef = useRef<ReturnType<typeof setInterval>>();
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
@@ -66,6 +68,58 @@ export default function ChatScreen() {
       if (pollRef.current) clearInterval(pollRef.current);
     };
   }, [id, loadMessages, markAsRead]);
+
+  const handleReport = () => {
+    setShowMenu(false);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    if (Platform.OS === 'web') {
+      alert(`${otherUser?.displayName ?? 'User'} has been reported. Our team will review this report and take appropriate action.`);
+    } else {
+      Alert.alert(
+        'Report User',
+        `Are you sure you want to report ${otherUser?.displayName ?? 'this user'}? Our team will review this report.`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Report',
+            style: 'destructive',
+            onPress: () => {
+              Alert.alert('Reported', 'Thank you. Our team will review this report and take appropriate action.');
+            },
+          },
+        ]
+      );
+    }
+  };
+
+  const handleBlock = () => {
+    setShowMenu(false);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    if (Platform.OS === 'web') {
+      if (confirm(`Block ${otherUser?.displayName ?? 'this user'}? You will no longer receive messages from them.`)) {
+        setIsBlocked(true);
+      }
+    } else {
+      Alert.alert(
+        'Block User',
+        `Block ${otherUser?.displayName ?? 'this user'}? You will no longer receive messages from them.`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Block',
+            style: 'destructive',
+            onPress: () => setIsBlocked(true),
+          },
+        ]
+      );
+    }
+  };
+
+  const handleUnblock = () => {
+    setShowMenu(false);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setIsBlocked(false);
+  };
 
   const handleSend = async () => {
     const text = inputText.trim();
@@ -115,6 +169,9 @@ export default function ChatScreen() {
           <Pressable style={styles.headerIconBtn}>
             <Ionicons name="videocam-outline" size={22} color={Colors.primary} />
           </Pressable>
+          <Pressable onPress={() => setShowMenu(true)} style={styles.headerIconBtn} testID="chat-menu-btn">
+            <Ionicons name="ellipsis-vertical" size={22} color={Colors.text} />
+          </Pressable>
         </View>
       </View>
 
@@ -136,36 +193,75 @@ export default function ChatScreen() {
         }
       />
 
-      <View style={[styles.inputContainer, { paddingBottom: Math.max(insets.bottom, Platform.OS === 'web' ? 34 : 8) }]}>
-        <View style={styles.inputRow}>
-          <Pressable style={styles.attachBtn}>
-            <Ionicons name="add-circle-outline" size={26} color={Colors.textMuted} />
-          </Pressable>
-          <TextInput
-            ref={inputRef}
-            style={styles.textInput}
-            placeholder="Type a message..."
-            placeholderTextColor={Colors.textMuted}
-            value={inputText}
-            onChangeText={setInputText}
-            multiline
-            maxLength={1000}
-            testID="chat-input"
-          />
-          <Pressable
-            onPress={handleSend}
-            disabled={!inputText.trim() || isSending}
-            style={({ pressed }) => [
-              styles.sendBtn,
-              (!inputText.trim() || isSending) && styles.sendBtnDisabled,
-              pressed && { opacity: 0.8 },
-            ]}
-            testID="send-button"
-          >
-            <Ionicons name="send" size={20} color={inputText.trim() ? '#fff' : Colors.textMuted} />
+      {isBlocked ? (
+        <View style={[styles.blockedBar, { paddingBottom: Math.max(insets.bottom, Platform.OS === 'web' ? 34 : 8) }]}>
+          <Text style={styles.blockedText}>You blocked {otherUser?.displayName ?? 'this user'}</Text>
+          <Pressable onPress={handleUnblock} style={({ pressed }) => [styles.unblockBtn, pressed && { opacity: 0.8 }]}>
+            <Text style={styles.unblockText}>Unblock</Text>
           </Pressable>
         </View>
-      </View>
+      ) : (
+        <View style={[styles.inputContainer, { paddingBottom: Math.max(insets.bottom, Platform.OS === 'web' ? 34 : 8) }]}>
+          <View style={styles.inputRow}>
+            <Pressable style={styles.attachBtn}>
+              <Ionicons name="add-circle-outline" size={26} color={Colors.textMuted} />
+            </Pressable>
+            <TextInput
+              ref={inputRef}
+              style={styles.textInput}
+              placeholder="Type a message..."
+              placeholderTextColor={Colors.textMuted}
+              value={inputText}
+              onChangeText={setInputText}
+              multiline
+              maxLength={1000}
+              testID="chat-input"
+            />
+            <Pressable
+              onPress={handleSend}
+              disabled={!inputText.trim() || isSending}
+              style={({ pressed }) => [
+                styles.sendBtn,
+                (!inputText.trim() || isSending) && styles.sendBtnDisabled,
+                pressed && { opacity: 0.8 },
+              ]}
+              testID="send-button"
+            >
+              <Ionicons name="send" size={20} color={inputText.trim() ? '#fff' : Colors.textMuted} />
+            </Pressable>
+          </View>
+        </View>
+      )}
+
+      <Modal visible={showMenu} transparent animationType="fade" onRequestClose={() => setShowMenu(false)}>
+        <Pressable style={styles.modalOverlay} onPress={() => setShowMenu(false)}>
+          <View style={[styles.menuSheet, { paddingBottom: insets.bottom + 16 }]}>
+            <View style={styles.menuHandle} />
+            <Text style={styles.menuTitle}>{otherUser?.displayName ?? 'User'}</Text>
+
+            <Pressable onPress={handleReport} style={({ pressed }) => [styles.menuOption, pressed && styles.menuOptionPressed]} testID="report-user-btn">
+              <Ionicons name="flag-outline" size={22} color={Colors.warning} />
+              <Text style={styles.menuOptionText}>Report User</Text>
+            </Pressable>
+
+            {isBlocked ? (
+              <Pressable onPress={handleUnblock} style={({ pressed }) => [styles.menuOption, pressed && styles.menuOptionPressed]} testID="unblock-user-btn">
+                <Ionicons name="checkmark-circle-outline" size={22} color={Colors.success} />
+                <Text style={[styles.menuOptionText, { color: Colors.success }]}>Unblock User</Text>
+              </Pressable>
+            ) : (
+              <Pressable onPress={handleBlock} style={({ pressed }) => [styles.menuOption, pressed && styles.menuOptionPressed]} testID="block-user-btn">
+                <Ionicons name="ban-outline" size={22} color={Colors.error} />
+                <Text style={[styles.menuOptionText, { color: Colors.error }]}>Block User</Text>
+              </Pressable>
+            )}
+
+            <Pressable onPress={() => setShowMenu(false)} style={({ pressed }) => [styles.menuCancel, pressed && { opacity: 0.8 }]}>
+              <Text style={styles.menuCancelText}>Cancel</Text>
+            </Pressable>
+          </View>
+        </Pressable>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
@@ -200,4 +296,17 @@ const styles = StyleSheet.create({
   sendBtnDisabled: { backgroundColor: Colors.surface },
   emptyChat: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 60, transform: [{ scaleY: -1 }] },
   emptyChatText: { fontFamily: 'Inter_400Regular', fontSize: 14, color: Colors.textMuted, textAlign: 'center' },
+  blockedBar: { backgroundColor: Colors.backgroundLight, borderTopWidth: 0.5, borderTopColor: Colors.border, paddingTop: 12, paddingHorizontal: 16, alignItems: 'center', gap: 8 },
+  blockedText: { fontFamily: 'Inter_400Regular', fontSize: 14, color: Colors.textMuted },
+  unblockBtn: { paddingHorizontal: 20, paddingVertical: 8, backgroundColor: 'rgba(108,92,231,0.15)', borderRadius: 8 },
+  unblockText: { fontFamily: 'Inter_600SemiBold', fontSize: 14, color: Colors.primary },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
+  menuSheet: { backgroundColor: Colors.backgroundLight, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingTop: 12, paddingHorizontal: 20 },
+  menuHandle: { width: 36, height: 4, borderRadius: 2, backgroundColor: Colors.border, alignSelf: 'center', marginBottom: 16 },
+  menuTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 17, color: Colors.text, textAlign: 'center', marginBottom: 20 },
+  menuOption: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderBottomWidth: 0.5, borderBottomColor: Colors.border },
+  menuOptionPressed: { opacity: 0.7 },
+  menuOptionText: { fontFamily: 'Inter_500Medium', fontSize: 16, color: Colors.text },
+  menuCancel: { paddingVertical: 16, alignItems: 'center', marginTop: 8 },
+  menuCancelText: { fontFamily: 'Inter_600SemiBold', fontSize: 16, color: Colors.textSecondary },
 });

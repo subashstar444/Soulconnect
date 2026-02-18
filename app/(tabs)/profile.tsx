@@ -11,7 +11,7 @@ import * as Haptics from 'expo-haptics';
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
-  const { user, logout, updateProfile } = useAuth();
+  const { user, logout, updateProfile, deleteAccount } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState(user?.displayName ?? '');
   const [editBio, setEditBio] = useState(user?.bio ?? '');
@@ -27,13 +27,31 @@ export default function ProfileScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     if (Platform.OS === 'web') {
       if (confirm('Are you sure you want to sign out?')) {
-        logout().then(() => router.replace('/login'));
+        logout().then(() => router.replace('/welcome'));
       }
     } else {
       Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Sign Out', style: 'destructive', onPress: () => logout().then(() => router.replace('/login')) },
+        { text: 'Sign Out', style: 'destructive', onPress: () => logout().then(() => router.replace('/welcome')) },
       ]);
+    }
+  };
+
+  const handleDeleteAccount = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+    if (Platform.OS === 'web') {
+      if (confirm('Are you sure you want to delete your account? This action is permanent and cannot be undone. All your data, messages, and profile will be permanently removed.')) {
+        deleteAccount().then(() => router.replace('/welcome'));
+      }
+    } else {
+      Alert.alert(
+        'Delete Account',
+        'This action is permanent and cannot be undone. All your data, messages, and profile will be permanently removed.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Delete Account', style: 'destructive', onPress: () => deleteAccount().then(() => router.replace('/welcome')) },
+        ]
+      );
     }
   };
 
@@ -117,15 +135,23 @@ export default function ProfileScreen() {
 
       <View style={styles.menuSection}>
         <MenuItem icon="notifications-outline" label="Notifications" onPress={() => {}} />
-        <MenuItem icon="shield-checkmark-outline" label="Privacy" onPress={() => {}} />
-        <MenuItem icon="color-palette-outline" label="Appearance" onPress={() => {}} />
+        <MenuItem icon="shield-checkmark-outline" label="Privacy Policy" onPress={() => router.push('/privacy')} />
+        <MenuItem icon="reader-outline" label="Terms of Use" onPress={() => router.push('/terms')} />
+        <MenuItem icon="information-circle-outline" label="About SoulCall" onPress={() => router.push('/about')} />
         <MenuItem icon="help-circle-outline" label="Help & Support" onPress={() => {}} />
       </View>
 
-      <Pressable onPress={handleLogout} style={({ pressed }) => [styles.logoutButton, pressed && { opacity: 0.8 }]} testID="logout-button">
-        <Ionicons name="log-out-outline" size={20} color={Colors.error} />
-        <Text style={styles.logoutText}>Sign Out</Text>
-      </Pressable>
+      <View style={styles.dangerSection}>
+        <Pressable onPress={handleLogout} style={({ pressed }) => [styles.logoutButton, pressed && { opacity: 0.8 }]} testID="logout-button">
+          <Ionicons name="log-out-outline" size={20} color={Colors.error} />
+          <Text style={styles.logoutText}>Sign Out</Text>
+        </Pressable>
+
+        <Pressable onPress={handleDeleteAccount} style={({ pressed }) => [styles.deleteButton, pressed && { opacity: 0.8 }]} testID="delete-account-button">
+          <Ionicons name="trash-outline" size={20} color="#FF1744" />
+          <Text style={styles.deleteText}>Delete Account</Text>
+        </Pressable>
+      </View>
     </ScrollView>
   );
 }
@@ -162,6 +188,9 @@ const styles = StyleSheet.create({
   menuItem: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 15, borderBottomWidth: 0.5, borderBottomColor: Colors.border },
   menuItemPressed: { backgroundColor: Colors.cardLight },
   menuLabel: { fontFamily: 'Inter_500Medium', fontSize: 15, color: Colors.text, flex: 1, marginLeft: 12 },
-  logoutButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginHorizontal: 16, paddingVertical: 14, backgroundColor: 'rgba(255,82,82,0.08)', borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,82,82,0.2)' },
+  dangerSection: { marginHorizontal: 16, gap: 12, marginBottom: 24 },
+  logoutButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, backgroundColor: 'rgba(255,82,82,0.08)', borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,82,82,0.2)' },
   logoutText: { fontFamily: 'Inter_600SemiBold', fontSize: 15, color: Colors.error },
+  deleteButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, backgroundColor: 'rgba(255,23,68,0.06)', borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,23,68,0.15)' },
+  deleteText: { fontFamily: 'Inter_600SemiBold', fontSize: 15, color: '#FF1744' },
 });
