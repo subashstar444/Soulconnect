@@ -1,0 +1,254 @@
+1. App Identity & Transparency (Mandatory)
+
+The app must:
+
+Have a clear app name, icon, and purpose
+
+Clearly explain what the app does before login
+
+Not impersonate another app, service, or brand
+
+Match Play Store listing description exactly with in-app behavior
+
+Development requirement
+
+App name and purpose must be visible in UI (welcome screen / about screen)
+
+No misleading features or hidden functionality
+
+2. Privacy Policy (MANDATORY)
+
+Google Play requires a publicly accessible Privacy Policy.
+
+The app must:
+
+Include a Privacy Policy URL in Play Console
+
+Provide in-app access to Privacy Policy
+
+Explain:
+
+What data is collected
+
+Why it is collected
+
+How it is used
+
+How users can request deletion
+
+Development requirement
+
+Add a “Privacy Policy” link inside the app
+
+Policy must open inside WebView or external browser
+
+3. User Data & Data Safety Compliance
+
+The app must:
+
+Collect only data required for core functionality
+
+Never collect data secretly
+
+Never sell user data
+
+Declare all collected data in Play Console → Data Safety
+
+Allowed data
+
+Account identifiers
+
+Authentication tokens
+
+Subscription status
+
+App usage data (non-personal)
+
+Development requirement
+
+No background data collection without user action
+
+No access to contacts, SMS, call logs, or files unless absolutely required
+
+All data must be transmitted via HTTPS
+
+4. Permissions Policy (CRITICAL)
+
+The app must:
+
+Request only necessary Android permissions
+
+Explain why each permission is required
+
+Never request dangerous permissions without justification
+
+Allowed by default
+
+INTERNET
+
+BILLING
+
+Not allowed unless justified
+
+Contacts
+
+Storage
+
+Location
+
+Microphone
+
+Camera
+
+Development requirement
+
+Remove unused permissions from AndroidManifest.xml
+
+Show permission rationale if requested
+
+5. Google Play Billing (MANDATORY for Digital Content)
+
+If the app offers subscriptions or paid features:
+
+The app must:
+
+Use Google Play Billing only
+
+Not redirect users to external payment systems
+
+Not mention alternative payment methods
+
+Development requirement
+
+Implement Google Play Billing Library
+
+Handle:
+
+Purchase flow
+
+Subscription renewal
+
+Cancellation
+
+Purchase verification
+
+Store subscription status securely on backend
+
+6. WebView Compliance (VERY IMPORTANT)
+
+If the app uses WebView:
+
+The app must:
+
+Load only owned or authorized content
+
+Not act as a generic browser
+
+Not load ads or deceptive pages
+
+Not load Replit or development URLs in production
+
+Development requirement
+
+WebView URL must be a production domain
+
+No *.replit.dev or localhost
+
+WebView must be locked to app domain only
+
+7. Ads Policy (If Ads Are Used)
+
+If ads are included:
+
+Ads must comply with Google Play Ads policy
+
+Ads must not be misleading or intrusive
+
+Ads must not interfere with core functionality
+
+Development requirement
+
+Clearly identify ads
+
+No forced clicks or hidden ads
+
+8. Content Policy & User Safety
+
+The app must:
+
+Prevent abusive, illegal, or harmful content
+
+Include a report/block mechanism
+
+Not allow hate speech, harassment, or illegal activity
+
+Development requirement
+
+Implement user reporting
+
+Moderate or restrict harmful content
+
+Terms of use visible to users
+
+9. Account Deletion (MANDATORY)
+
+The app must:
+
+Allow users to delete their account
+
+Provide deletion inside app or via external link
+
+Delete or anonymize user data upon request
+
+Development requirement
+
+Add “Delete Account” option
+
+Backend must support permanent deletion
+
+Play Console deletion URL must be provided
+
+10. Security & Integrity
+
+The app must:
+
+Use HTTPS for all communication
+
+Protect API keys and secrets
+
+Not expose backend credentials
+
+Not contain malware or hidden behavior
+
+Development requirement
+
+Use environment variables
+
+Backend validation for all requests
+
+Secure WebView configuration
+
+
+12. Replit-Specific Development Rules
+
+During development on Replit:
+
+Replit is used only for coding and testing
+
+Replit URLs must never be used in production builds
+
+Production backend must be hosted externally
+
+App must function without Replit dependency
+
+13. Final Compliance Statement
+
+SoulConnect must:
+
+Fully comply with Google Play Developer Program Policies
+
+Provide transparency, security, and user control
+
+Avoid misleading behavior or unauthorized data usage
+
+Maintain consistency between app behavior and Play Store listing
