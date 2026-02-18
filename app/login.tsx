@@ -23,7 +23,6 @@ export default function LoginScreen() {
   const [resendTimer, setResendTimer] = useState(0);
 
   const otpRefs = useRef<(TextInput | null)[]>([]);
-  const phoneRef = useRef<TextInput | null>(null);
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
 
   useEffect(() => {
@@ -160,13 +159,10 @@ export default function LoginScreen() {
 
         {!otpSent ? (
           <>
-            <Pressable style={styles.inputWrapper} onPress={() => phoneRef.current?.focus()}>
-              <View style={styles.countryCode}>
-                <Text style={styles.countryCodeText}>+91</Text>
-              </View>
+            <View style={styles.inputWrapper}>
+              <Text style={styles.countryCodeText}>+91</Text>
               <View style={styles.inputDivider} />
               <TextInput
-                ref={phoneRef}
                 style={styles.input}
                 placeholder="10-digit mobile number"
                 placeholderTextColor={Colors.textMuted}
@@ -175,9 +171,10 @@ export default function LoginScreen() {
                 keyboardType="number-pad"
                 maxLength={10}
                 autoCorrect={false}
+                autoFocus
                 testID="login-phone"
               />
-            </Pressable>
+            </View>
 
             <Pressable
               onPress={handleSendOtp}
@@ -282,12 +279,10 @@ const styles = StyleSheet.create({
   subtitle: { fontFamily: 'Inter_400Regular', fontSize: 15, color: Colors.textSecondary, textAlign: 'center', marginBottom: 32 },
   errorContainer: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(255,82,82,0.1)', paddingHorizontal: 16, paddingVertical: 12, borderRadius: 12, marginBottom: 16 },
   errorText: { fontFamily: 'Inter_400Regular', fontSize: 13, color: Colors.error, flex: 1 },
-  inputWrapper: { flexDirection: 'row', alignItems: 'center', backgroundColor: Colors.inputBackground, borderRadius: 14, borderWidth: 1, borderColor: Colors.border, marginBottom: 14, paddingHorizontal: 14, minHeight: 54 },
-  inputIcon: { marginRight: 10 },
-  countryCode: { paddingHorizontal: 12, paddingVertical: 4, backgroundColor: 'rgba(108,92,231,0.15)', borderRadius: 8, marginRight: 8 },
-  countryCodeText: { fontFamily: 'Inter_600SemiBold', fontSize: 15, color: Colors.primaryLight },
+  inputWrapper: { flexDirection: 'row', alignItems: 'center', backgroundColor: Colors.inputBackground, borderRadius: 14, borderWidth: 1, borderColor: Colors.border, marginBottom: 14, paddingHorizontal: 14 },
+  countryCodeText: { fontFamily: 'Inter_600SemiBold', fontSize: 16, color: Colors.primaryLight, marginRight: 4 },
   inputDivider: { width: 1, height: 24, backgroundColor: Colors.border, marginRight: 10 },
-  input: { flex: 1, fontFamily: 'Inter_400Regular', fontSize: 15, color: Colors.text, paddingVertical: 14 },
+  input: { flex: 1, fontFamily: 'Inter_400Regular', fontSize: 16, color: Colors.text, paddingVertical: 16 },
   otpContainer: { flexDirection: 'row', justifyContent: 'center', gap: 14, marginBottom: 24 },
   otpBox: {
     width: 56,
