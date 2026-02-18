@@ -8,11 +8,11 @@ import Colors from '@/constants/colors';
 const SECTIONS = [
   {
     title: '1. Acceptance of Terms',
-    content: 'By creating an account or using SoulCall, you agree to be bound by these Terms of Use. If you do not agree to these terms, please do not use the app.',
+    content: 'By creating an account or using SoulConnect, you agree to be bound by these Terms of Use. If you do not agree to these terms, please do not use the app.',
   },
   {
     title: '2. Eligibility',
-    content: 'You must be at least 13 years old to use SoulCall. By using the app, you represent that you meet this age requirement.',
+    content: 'You must be at least 13 years old to use SoulConnect. By using the app, you represent that you meet this age requirement.',
   },
   {
     title: '3. Account Responsibilities',
@@ -24,11 +24,11 @@ const SECTIONS = [
   },
   {
     title: '5. Content Guidelines',
-    content: 'All content you share through SoulCall must comply with these guidelines:\n\n- No hate speech, discrimination, or harassment\n- No sexually explicit content involving minors\n- No promotion of violence, self-harm, or illegal activities\n- No spam or misleading content\n- Respect intellectual property rights of others',
+    content: 'All content you share through SoulConnect must comply with these guidelines:\n\n- No hate speech, discrimination, or harassment\n- No sexually explicit content involving minors\n- No promotion of violence, self-harm, or illegal activities\n- No spam or misleading content\n- Respect intellectual property rights of others',
   },
   {
     title: '6. Reporting & Blocking',
-    content: 'You can report users who violate these terms using the report feature in chat conversations. You can also block users to prevent further contact. We review all reports and take appropriate action, including account suspension or termination.',
+    content: 'You can report users who violate these terms using the report feature. You can also block users to prevent further contact. We review all reports and take appropriate action, including account suspension or termination.',
   },
   {
     title: '7. Account Termination',
@@ -36,19 +36,19 @@ const SECTIONS = [
   },
   {
     title: '8. Subscriptions & Payments',
-    content: 'If SoulCall offers premium features:\n\n- Payments are processed through Google Play Billing\n- Subscription terms are clearly displayed before purchase\n- You can cancel subscriptions at any time through Google Play\n- No alternative payment methods are offered for digital content',
+    content: 'If SoulConnect offers premium features:\n\n- Payments are processed through Google Play Billing\n- Subscription terms are clearly displayed before purchase\n- You can cancel subscriptions at any time through Google Play\n- No alternative payment methods are offered for digital content',
   },
   {
     title: '9. Intellectual Property',
-    content: 'SoulCall and its original content, features, and functionality are owned by the app developers. You retain ownership of content you create, but grant us a license to display and transmit it through the service.',
+    content: 'SoulConnect and its original content, features, and functionality are owned by the app developers. You retain ownership of content you create, but grant us a license to display and transmit it through the service.',
   },
   {
     title: '10. Limitation of Liability',
-    content: 'SoulCall is provided "as is" without warranties. We are not liable for any indirect, incidental, or consequential damages arising from your use of the service.',
+    content: 'SoulConnect is provided "as is" without warranties. We are not liable for any indirect, incidental, or consequential damages arising from your use of the service.',
   },
   {
     title: '11. Changes to Terms',
-    content: 'We may modify these Terms at any time. Continued use of SoulCall after changes constitutes acceptance of the new terms. Significant changes will be notified within the app.',
+    content: 'We may modify these Terms at any time. Continued use of SoulConnect after changes constitutes acceptance of the new terms. Significant changes will be notified within the app.',
   },
   {
     title: '12. Contact',
@@ -77,7 +77,7 @@ export default function TermsScreen() {
         <Text style={styles.lastUpdated}>Last updated: February 2026</Text>
 
         <Text style={styles.intro}>
-          These Terms of Use govern your use of the SoulCall application. 
+          These Terms of Use govern your use of the SoulConnect application. 
           Please read them carefully before using the service.
         </Text>
 

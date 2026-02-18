@@ -8,15 +8,15 @@ import Colors from '@/constants/colors';
 const SECTIONS = [
   {
     title: 'Information We Collect',
-    content: 'SoulCall collects only the information necessary to provide our communication service:\n\n- Account information: Username, display name, and profile bio you provide during registration.\n- Messages: Chat messages you send through the app are stored to enable message delivery and history.\n- Usage data: Basic app usage analytics (non-personal) to improve service quality.\n\nWe do not collect contacts, location, photos, or any device sensor data unless you explicitly grant permission for a specific feature.',
+    content: 'SoulConnect collects only the information necessary to provide our communication service:\n\n- Account information: Name, phone number, date of birth, and gender you provide during registration.\n- Call data: Call logs and duration are stored to enable service features and earnings tracking.\n- Usage data: Basic app usage analytics (non-personal) to improve service quality.\n\nWe do not collect contacts, location, photos, or any device sensor data unless you explicitly grant permission for a specific feature.',
   },
   {
     title: 'How We Use Your Data',
-    content: 'Your data is used exclusively for:\n\n- Providing and maintaining the chat service\n- Displaying your profile to other users\n- Delivering messages between users\n- Improving app performance and reliability\n\nWe never sell your personal data to third parties.',
+    content: 'Your data is used exclusively for:\n\n- Providing and maintaining the call matching service\n- Displaying your profile to other users\n- Matching you with compatible users based on preferences\n- Processing wallet transactions and earnings\n- Improving app performance and reliability\n\nWe never sell your personal data to third parties.',
   },
   {
     title: 'Data Storage & Security',
-    content: 'All data is transmitted via HTTPS encryption. Your messages and profile data are stored securely on our servers. API keys and sensitive credentials are never exposed in the app or stored on your device beyond session tokens.',
+    content: 'All data is transmitted via HTTPS encryption. Your profile data and call records are stored securely on our servers. API keys and sensitive credentials are never exposed in the app or stored on your device beyond session tokens.',
   },
   {
     title: 'Data Sharing',
@@ -28,11 +28,11 @@ const SECTIONS = [
   },
   {
     title: 'Account Deletion',
-    content: 'You can delete your account at any time from the Profile > Delete Account option. When you delete your account:\n\n- Your profile information is permanently removed\n- Your chat history is deleted\n- Your username becomes available for new registrations\n\nThis action is irreversible.',
+    content: 'You can delete your account at any time from the Profile > Delete Account option. When you delete your account:\n\n- Your profile information is permanently removed\n- Your call history is deleted\n- Your wallet balance and earnings records are removed\n- Your phone number becomes available for new registrations\n\nThis action is irreversible.',
   },
   {
     title: 'Children\'s Privacy',
-    content: 'SoulCall is not intended for children under 13 years of age. We do not knowingly collect personal information from children under 13.',
+    content: 'SoulConnect is not intended for children under 13 years of age. We do not knowingly collect personal information from children under 13.',
   },
   {
     title: 'Changes to This Policy',
@@ -65,7 +65,7 @@ export default function PrivacyScreen() {
         <Text style={styles.lastUpdated}>Last updated: February 2026</Text>
 
         <Text style={styles.intro}>
-          SoulCall ("we", "our", or "us") is committed to protecting your privacy. 
+          SoulConnect ("we", "our", or "us") is committed to protecting your privacy. 
           This Privacy Policy explains how we collect, use, and safeguard your information 
           when you use our mobile application.
         </Text>

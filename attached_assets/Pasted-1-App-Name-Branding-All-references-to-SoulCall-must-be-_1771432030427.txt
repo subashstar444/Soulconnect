@@ -1,0 +1,205 @@
+1. App Name & Branding
+
+All references to SoulCall must be replaced with “SoulConnect”
+
+Welcome Screen must clearly display:
+
+App Name: SoulConnect
+
+Purpose: Audio & Video Call Connecting App
+
+2. App Purpose
+
+SoulConnect is a real-time audio and video call connecting application that matches users based on:
+
+Gender role (Explore / Earn)
+
+Age compatibility
+
+Location proximity
+
+Availability
+
+The app enables random yet smart call connections, prioritizing safety, transparency, and user consent.
+
+3. User Roles & Visibility Rules
+Male User (Explore Login)
+
+Can view only female profiles
+
+Can initiate audio or video calls
+
+Uses wallet balance for calls
+
+Female User (Explore Login)
+
+Can view only male profiles
+
+Can initiate audio or video calls
+
+Uses wallet balance for calls
+
+Female User (Earn Login)
+
+Cannot browse profiles
+
+Can only receive random audio/video calls
+
+Receives earnings per call
+
+Call acceptance only should done.
+
+4. Smart Call Connection System (Core Logic)
+
+Calls are connected using the following priority-based criteria:
+
+Call Connection Priority Order
+
+Nearby location (highest priority)
+
+Age compatibility
+
+Same age OR
+
+Plus / minus 3 years (preferred)
+
+Gender role matching
+
+Availability status online.
+
+The system automatically selects the best matching profile based on the above rules.
+
+5. Authentication & Onboarding
+Login Method
+
+Phone number login with OTP verification or gmail login
+
+Mandatory User Details (After OTP)
+
+Name
+
+Date of Birth (Selectable calendar)
+
+Gender:
+
+Male
+
+Female
+
+Role:
+
+Explore
+
+Earn (Female only)
+
+6. Female Earn Profile Verification (Mandatory)
+
+Before a female user can activate Earn mode, admin verification is required.
+
+Verification Requirements
+
+Audio with video sample submission for 4 seconds by name pronouciation
+
+Image submission
+
+
+Admin Role
+
+Admin reviews verification data in database by fire base
+
+Only approved profiles can receive calls
+
+Unverified profiles remain inactive
+
+7. Calling & Wallet System
+Call Types & Charges (For Explorer Users)
+
+Audio Call → INR 4 per call
+
+Video Call → INR 8 per call
+
+Wallet balance must be sufficient before initiating calls.
+
+8. Subscription & Packages
+Subscription Model
+
+Wallet-based system using Google Play Billing
+
+No external payment methods allowed
+
+Package Range
+
+Packages start from INR 30
+
+Up to INR 30,000
+
+Attractive and flexible plans for:
+
+Male Explorer users
+
+Female Explorer users
+
+9. Female Earn Commission Structure
+
+For each completed call, female earn users receive:
+
+Audio Call → INR 1 commission
+
+Video Call → INR 2 commission
+
+Earnings are:
+
+Tracked in wallet
+
+Visible in Earn dashboard
+
+Withdrawable request based on submission to admin firebase data base and review will happen and credit with in a week
+
+10. Notifications & Call Handling
+
+Incoming calls appear in notification tab
+
+Female earn users:
+
+Can accept or reject calls
+
+Cannot initiate calls
+
+Missed calls are logged
+
+11. WebView & Backend Compliance
+
+Android app uses secure WebView
+
+Loads only SoulConnect production domain
+
+No Replit, localhost, or dev URLs in production
+
+Backend handles:
+
+OTP verification
+
+Matching logic
+
+Wallet deduction
+
+Commission credit
+
+Subscription validation
+
+12. Data, Security & Compliance
+
+SoulConnect complies with Google Play policies:
+
+HTTPS for all traffic
+
+Minimal data collection
+
+No selling of user data
+
+In-app Privacy Policy & Account Deletion
+
+Admin-controlled moderation
+
+Secure storage of verification media
+ 

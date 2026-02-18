@@ -16,7 +16,7 @@ export default function AboutScreen() {
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
           <Ionicons name="chevron-back" size={28} color={Colors.text} />
         </Pressable>
-        <Text style={styles.headerTitle}>About SoulCall</Text>
+        <Text style={styles.headerTitle}>About SoulConnect</Text>
         <View style={styles.backBtn} />
       </View>
 
@@ -31,36 +31,36 @@ export default function AboutScreen() {
             end={{ x: 1, y: 1 }}
             style={styles.logoGradient}
           >
-            <Ionicons name="chatbubbles" size={36} color="#fff" />
+            <Ionicons name="call" size={36} color="#fff" />
           </LinearGradient>
-          <Text style={styles.appName}>SoulCall</Text>
+          <Text style={styles.appName}>SoulConnect</Text>
           <Text style={styles.version}>Version 1.0.0</Text>
         </View>
 
         <View style={styles.infoCard}>
           <Text style={styles.cardTitle}>About This App</Text>
           <Text style={styles.cardText}>
-            SoulCall is a real-time social communication app designed to help you 
-            connect with people, have meaningful conversations, and build genuine 
-            relationships. Our mission is to make social communication secure, 
-            private, and enjoyable.
+            SoulConnect is an audio and video call connecting app designed to help 
+            you discover new people and have meaningful conversations through 
+            real-time calls. Our smart matching system connects users based on 
+            gender, age compatibility, and location for the best experience.
           </Text>
         </View>
 
         <View style={styles.infoCard}>
           <Text style={styles.cardTitle}>Key Features</Text>
-          <FeatureItem icon="chatbubble-outline" text="Real-time messaging with instant delivery" />
-          <FeatureItem icon="compass-outline" text="Discover and connect with new people" />
-          <FeatureItem icon="person-outline" text="Customizable profiles with bios" />
-          <FeatureItem icon="shield-checkmark-outline" text="Secure communication via HTTPS" />
-          <FeatureItem icon="flag-outline" text="Report and block inappropriate users" />
+          <FeatureItem icon="shuffle-outline" text="Smart call matching based on preferences" />
+          <FeatureItem icon="videocam-outline" text="Audio & Video calls with real-time connection" />
+          <FeatureItem icon="wallet-outline" text="Wallet system for managing call credits" />
+          <FeatureItem icon="cash-outline" text="Earn commissions by receiving calls" />
+          <FeatureItem icon="flag-outline" text="Report & Block inappropriate users" />
           <FeatureItem icon="trash-outline" text="Full account deletion at any time" />
         </View>
 
         <View style={styles.infoCard}>
           <Text style={styles.cardTitle}>Data & Security</Text>
           <Text style={styles.cardText}>
-            We take your privacy seriously. SoulCall only collects data necessary 
+            We take your privacy seriously. SoulConnect only collects data necessary 
             for the service to function. All communication is encrypted via HTTPS. 
             We never sell your data to third parties.
           </Text>
@@ -69,9 +69,11 @@ export default function AboutScreen() {
         <View style={styles.infoCard}>
           <Text style={styles.cardTitle}>Permissions</Text>
           <Text style={styles.cardText}>
-            SoulCall requires only essential permissions:{'\n\n'}
-            - Internet access: Required for messaging and data sync{'\n'}
-            - No access to contacts, location, camera, microphone, or storage unless 
+            SoulConnect requires only essential permissions:{'\n\n'}
+            - Internet access: Required for calls and data sync{'\n'}
+            - Microphone: Required for audio calls{'\n'}
+            - Camera: Required for video calls{'\n'}
+            - No access to contacts, location, or storage unless 
             you explicitly enable a feature that requires it.
           </Text>
         </View>
@@ -90,7 +92,7 @@ export default function AboutScreen() {
         </View>
 
         <Text style={styles.copyright}>
-          {'\u00A9'} 2026 SoulCall. All rights reserved.
+          {'\u00A9'} 2026 SoulConnect. All rights reserved.
         </Text>
       </ScrollView>
     </View>

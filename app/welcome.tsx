@@ -8,10 +8,10 @@ import Colors from '@/constants/colors';
 import * as Haptics from 'expo-haptics';
 
 const FEATURES = [
-  { icon: 'chatbubbles-outline' as const, title: 'Real-time Chat', desc: 'Send and receive messages instantly with friends and new connections' },
-  { icon: 'compass-outline' as const, title: 'Discover People', desc: 'Find and connect with new people who share your interests' },
-  { icon: 'person-circle-outline' as const, title: 'Your Profile', desc: 'Customize your profile, set a bio, and express yourself' },
-  { icon: 'shield-checkmark-outline' as const, title: 'Safe & Secure', desc: 'Your data is encrypted and your privacy is protected' },
+  { icon: 'shuffle-outline' as const, title: 'Random Call Matching', desc: 'Get matched with new people for audio and video calls instantly' },
+  { icon: 'videocam-outline' as const, title: 'Audio & Video Calls', desc: 'High quality audio and video calling with users around the world' },
+  { icon: 'wallet-outline' as const, title: 'Earn by Talking', desc: 'Female users can earn commissions by receiving calls from explorers' },
+  { icon: 'shield-checkmark-outline' as const, title: 'Safe & Verified', desc: 'Verified profiles and secure connections for a safe experience' },
 ];
 
 export default function WelcomeScreen() {
@@ -38,17 +38,17 @@ export default function WelcomeScreen() {
             end={{ x: 1, y: 1 }}
             style={styles.logoGradient}
           >
-            <Ionicons name="chatbubbles" size={44} color="#fff" />
+            <Ionicons name="call" size={44} color="#fff" />
           </LinearGradient>
-          <Text style={styles.appName}>SoulCall</Text>
-          <Text style={styles.tagline}>Connect, Chat, and Build Meaningful Relationships</Text>
+          <Text style={styles.appName}>SoulConnect</Text>
+          <Text style={styles.tagline}>Audio & Video Call Connecting App</Text>
         </View>
 
-        <Text style={styles.sectionTitle}>What SoulCall Does</Text>
+        <Text style={styles.sectionTitle}>What SoulConnect Does</Text>
         <Text style={styles.sectionDesc}>
-          SoulCall is a social communication app that lets you discover new people, 
-          chat in real-time, and manage your social connections securely. 
-          All communication is private and encrypted.
+          SoulConnect connects users for audio and video calls based on gender, 
+          age compatibility, and location. Discover new people, start meaningful 
+          conversations, and build genuine connections through real-time calls.
         </Text>
 
         <View style={styles.featuresGrid}>

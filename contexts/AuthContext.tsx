@@ -1,34 +1,61 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-interface User {
+export type Gender = 'male' | 'female';
+export type Role = 'explore' | 'earn';
+
+export interface User {
   id: string;
-  username: string;
-  displayName: string;
+  name: string;
+  phone: string;
+  dateOfBirth: string;
+  gender: Gender;
+  role: Role;
   avatar: string;
   bio: string;
   joinedAt: number;
+  isVerified: boolean;
+  walletBalance: number;
+  earnings: number;
+  isOnline: boolean;
+  location?: { lat: number; lng: number };
 }
 
 interface AuthContextValue {
   user: User | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  login: (username: string, password: string) => Promise<boolean>;
-  signup: (username: string, password: string, displayName: string) => Promise<boolean>;
+  login: (phone: string) => Promise<boolean>;
+  signup: (data: {
+    name: string;
+    phone: string;
+    dateOfBirth: string;
+    gender: Gender;
+    role: Role;
+  }) => Promise<boolean>;
   logout: () => Promise<void>;
   updateProfile: (updates: Partial<User>) => Promise<void>;
   deleteAccount: () => Promise<void>;
+  addBalance: (amount: number) => Promise<void>;
+  deductBalance: (amount: number) => Promise<boolean>;
+  addEarnings: (amount: number) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-const AVATARS = [
-  'https://i.pravatar.cc/150?img=1',
-  'https://i.pravatar.cc/150?img=2',
-  'https://i.pravatar.cc/150?img=3',
-  'https://i.pravatar.cc/150?img=4',
-  'https://i.pravatar.cc/150?img=5',
+const MALE_AVATARS = [
+  'https://i.pravatar.cc/150?img=11',
+  'https://i.pravatar.cc/150?img=12',
+  'https://i.pravatar.cc/150?img=14',
+  'https://i.pravatar.cc/150?img=15',
+  'https://i.pravatar.cc/150?img=33',
+];
+const FEMALE_AVATARS = [
+  'https://i.pravatar.cc/150?img=10',
+  'https://i.pravatar.cc/150?img=16',
+  'https://i.pravatar.cc/150?img=20',
+  'https://i.pravatar.cc/150?img=25',
+  'https://i.pravatar.cc/150?img=26',
 ];
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -41,7 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loadUser = async () => {
     try {
-      const userData = await AsyncStorage.getItem('soulcall_user');
+      const userData = await AsyncStorage.getItem('soulconnect_user');
       if (userData) {
         setUser(JSON.parse(userData));
       }
@@ -52,14 +79,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const login = async (username: string, _password: string): Promise<boolean> => {
+  const login = async (phone: string): Promise<boolean> => {
     try {
-      const usersData = await AsyncStorage.getItem('soulcall_users');
+      const usersData = await AsyncStorage.getItem('soulconnect_users');
       const users: User[] = usersData ? JSON.parse(usersData) : [];
-      const found = users.find(u => u.username.toLowerCase() === username.toLowerCase());
+      const found = users.find(u => u.phone === phone);
       if (found) {
         setUser(found);
-        await AsyncStorage.setItem('soulcall_user', JSON.stringify(found));
+        await AsyncStorage.setItem('soulconnect_user', JSON.stringify(found));
         return true;
       }
       return false;
@@ -68,28 +95,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const signup = async (username: string, _password: string, displayName: string): Promise<boolean> => {
+  const signup = async (data: {
+    name: string;
+    phone: string;
+    dateOfBirth: string;
+    gender: Gender;
+    role: Role;
+  }): Promise<boolean> => {
     try {
       const id = Date.now().toString() + Math.random().toString(36).substr(2, 9);
+      const avatars = data.gender === 'male' ? MALE_AVATARS : FEMALE_AVATARS;
       const newUser: User = {
         id,
-        username,
-        displayName,
-        avatar: AVATARS[Math.floor(Math.random() * AVATARS.length)],
+        name: data.name,
+        phone: data.phone,
+        dateOfBirth: data.dateOfBirth,
+        gender: data.gender,
+        role: data.role,
+        avatar: avatars[Math.floor(Math.random() * avatars.length)],
         bio: '',
         joinedAt: Date.now(),
+        isVerified: data.role === 'explore',
+        walletBalance: data.role === 'explore' ? 50 : 0,
+        earnings: 0,
+        isOnline: true,
       };
 
-      const usersData = await AsyncStorage.getItem('soulcall_users');
+      const usersData = await AsyncStorage.getItem('soulconnect_users');
       const users: User[] = usersData ? JSON.parse(usersData) : [];
 
-      if (users.find(u => u.username.toLowerCase() === username.toLowerCase())) {
+      if (users.find(u => u.phone === data.phone)) {
         return false;
       }
 
       users.push(newUser);
-      await AsyncStorage.setItem('soulcall_users', JSON.stringify(users));
-      await AsyncStorage.setItem('soulcall_user', JSON.stringify(newUser));
+      await AsyncStorage.setItem('soulconnect_users', JSON.stringify(users));
+      await AsyncStorage.setItem('soulconnect_user', JSON.stringify(newUser));
       setUser(newUser);
       return true;
     } catch {
@@ -98,22 +139,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async () => {
-    await AsyncStorage.removeItem('soulcall_user');
+    await AsyncStorage.removeItem('soulconnect_user');
     setUser(null);
   };
 
   const deleteAccount = async () => {
     if (!user) return;
-    const usersData = await AsyncStorage.getItem('soulcall_users');
+    const usersData = await AsyncStorage.getItem('soulconnect_users');
     const users: User[] = usersData ? JSON.parse(usersData) : [];
     const filtered = users.filter(u => u.id !== user.id);
-    await AsyncStorage.setItem('soulcall_users', JSON.stringify(filtered));
-    await AsyncStorage.removeItem('soulcall_user');
-    const chatKeys = await AsyncStorage.getAllKeys();
-    const chatRelated = chatKeys.filter(k => k.startsWith('soulcall_chat') || k.startsWith('soulcall_messages'));
-    if (chatRelated.length > 0) {
-      await AsyncStorage.multiRemove(chatRelated);
-    }
+    await AsyncStorage.setItem('soulconnect_users', JSON.stringify(filtered));
+    await AsyncStorage.removeItem('soulconnect_user');
+    const allKeys = await AsyncStorage.getAllKeys();
+    const appKeys = allKeys.filter(k => k.startsWith('soulconnect_call') || k.startsWith('soulconnect_chat'));
+    if (appKeys.length > 0) await AsyncStorage.multiRemove(appKeys);
     setUser(null);
   };
 
@@ -121,15 +160,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) return;
     const updated = { ...user, ...updates };
     setUser(updated);
-    await AsyncStorage.setItem('soulcall_user', JSON.stringify(updated));
+    await AsyncStorage.setItem('soulconnect_user', JSON.stringify(updated));
 
-    const usersData = await AsyncStorage.getItem('soulcall_users');
+    const usersData = await AsyncStorage.getItem('soulconnect_users');
     const users: User[] = usersData ? JSON.parse(usersData) : [];
     const idx = users.findIndex(u => u.id === user.id);
     if (idx >= 0) {
       users[idx] = updated;
-      await AsyncStorage.setItem('soulcall_users', JSON.stringify(users));
+      await AsyncStorage.setItem('soulconnect_users', JSON.stringify(users));
     }
+  };
+
+  const addBalance = async (amount: number) => {
+    if (!user) return;
+    await updateProfile({ walletBalance: user.walletBalance + amount });
+  };
+
+  const deductBalance = async (amount: number): Promise<boolean> => {
+    if (!user || user.walletBalance < amount) return false;
+    await updateProfile({ walletBalance: user.walletBalance - amount });
+    return true;
+  };
+
+  const addEarnings = async (amount: number) => {
+    if (!user) return;
+    await updateProfile({ earnings: user.earnings + amount });
   };
 
   const value = useMemo(() => ({
@@ -141,6 +196,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     logout,
     updateProfile,
     deleteAccount,
+    addBalance,
+    deductBalance,
+    addEarnings,
   }), [user, isLoading]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

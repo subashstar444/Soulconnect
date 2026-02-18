@@ -1,23 +1,32 @@
 import { isLiquidGlassAvailable } from "expo-glass-effect";
 import { Tabs } from "expo-router";
-import { NativeTabs, Icon, Label, Badge } from "expo-router/unstable-native-tabs";
+import { NativeTabs, Icon, Label } from "expo-router/unstable-native-tabs";
 import { BlurView } from "expo-blur";
-import { SymbolView } from "expo-symbols";
 import { Platform, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import Colors from "@/constants/colors";
+import { useAuth } from "@/contexts/AuthContext";
 
 function NativeTabLayout() {
+  const { user } = useAuth();
+  const isEarner = user?.role === 'earn';
+
   return (
     <NativeTabs>
       <NativeTabs.Trigger name="index">
-        <Icon sf={{ default: "bubble.left.and.bubble.right", selected: "bubble.left.and.bubble.right.fill" }} />
-        <Label>Chats</Label>
+        <Icon sf={{ default: "phone.circle", selected: "phone.circle.fill" }} />
+        <Label>{isEarner ? 'Incoming' : 'History'}</Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="discover">
-        <Icon sf={{ default: "sparkle.magnifyingglass", selected: "sparkle.magnifyingglass" }} />
-        <Label>Discover</Label>
+      {!isEarner && (
+        <NativeTabs.Trigger name="discover">
+          <Icon sf={{ default: "sparkle.magnifyingglass", selected: "sparkle.magnifyingglass" }} />
+          <Label>Discover</Label>
+        </NativeTabs.Trigger>
+      )}
+      <NativeTabs.Trigger name="wallet">
+        <Icon sf={{ default: "wallet.pass", selected: "wallet.pass.fill" }} />
+        <Label>{isEarner ? 'Earnings' : 'Wallet'}</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="profile">
         <Icon sf={{ default: "person.circle", selected: "person.circle.fill" }} />
@@ -30,6 +39,8 @@ function NativeTabLayout() {
 function ClassicTabLayout() {
   const isWeb = Platform.OS === "web";
   const isIOS = Platform.OS === "ios";
+  const { user } = useAuth();
+  const isEarner = user?.role === 'earn';
 
   return (
     <Tabs
@@ -60,9 +71,9 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "Chats",
+          title: isEarner ? "Incoming" : "History",
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? "chatbubbles" : "chatbubbles-outline"} size={24} color={color} />
+            <Ionicons name={focused ? "call" : "call-outline"} size={24} color={color} />
           ),
         }}
       />
@@ -72,6 +83,16 @@ function ClassicTabLayout() {
           title: "Discover",
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? "compass" : "compass-outline"} size={24} color={color} />
+          ),
+          href: isEarner ? null : undefined,
+        }}
+      />
+      <Tabs.Screen
+        name="wallet"
+        options={{
+          title: isEarner ? "Earnings" : "Wallet",
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons name={focused ? "wallet" : "wallet-outline"} size={24} color={color} />
           ),
         }}
       />

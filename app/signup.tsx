@@ -1,44 +1,110 @@
-import React, { useState } from 'react';
-import { View, Text, TextInput, Pressable, StyleSheet, Platform } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, TextInput, Pressable, StyleSheet, Platform, ScrollView, Modal, FlatList } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth, Gender, Role } from '@/contexts/AuthContext';
 import Colors from '@/constants/colors';
 import * as Haptics from 'expo-haptics';
+
+const DAYS = Array.from({ length: 31 }, (_, i) => (i + 1).toString());
+const MONTHS = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+const YEARS = Array.from({ length: 80 }, (_, i) => (new Date().getFullYear() - 13 - i).toString());
+
+type PickerType = 'day' | 'month' | 'year' | null;
 
 export default function SignupScreen() {
   const insets = useSafeAreaInsets();
   const { signup } = useAuth();
-  const [displayName, setDisplayName] = useState('');
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [day, setDay] = useState('');
+  const [month, setMonth] = useState('');
+  const [year, setYear] = useState('');
+  const [gender, setGender] = useState<Gender | ''>('');
+  const [role, setRole] = useState<Role | ''>('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [activePicker, setActivePicker] = useState<PickerType>(null);
 
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
 
+  useEffect(() => {
+    if (gender === 'male') {
+      setRole('explore');
+    } else if (gender === 'female' && role === '') {
+      setRole('');
+    }
+  }, [gender]);
+
+  const getPickerData = (): string[] => {
+    if (activePicker === 'day') return DAYS;
+    if (activePicker === 'month') return MONTHS;
+    if (activePicker === 'year') return YEARS;
+    return [];
+  };
+
+  const getPickerTitle = (): string => {
+    if (activePicker === 'day') return 'Select Day';
+    if (activePicker === 'month') return 'Select Month';
+    if (activePicker === 'year') return 'Select Year';
+    return '';
+  };
+
+  const handlePickerSelect = (value: string) => {
+    if (activePicker === 'day') setDay(value);
+    if (activePicker === 'month') setMonth(value);
+    if (activePicker === 'year') setYear(value);
+    setActivePicker(null);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  };
+
   const handleSignup = async () => {
-    if (!displayName.trim() || !username.trim() || !password.trim()) {
-      setError('Please fill in all fields');
+    if (!name.trim()) {
+      setError('Please enter your name');
       return;
     }
-    if (password.length < 4) {
-      setError('Password must be at least 4 characters');
+    if (!phone.trim()) {
+      setError('Please enter your phone number');
       return;
     }
+    if (!day || !month || !year) {
+      setError('Please select your date of birth');
+      return;
+    }
+    if (!gender) {
+      setError('Please select your gender');
+      return;
+    }
+    if (!role) {
+      setError('Please select your role');
+      return;
+    }
+
     setError('');
     setIsSubmitting(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
-    const success = await signup(username.trim(), password, displayName.trim());
+    const monthIndex = MONTHS.indexOf(month) + 1;
+    const dateOfBirth = `${year}-${monthIndex.toString().padStart(2, '0')}-${day.padStart(2, '0')}`;
+
+    const success = await signup({
+      name: name.trim(),
+      phone: phone.trim(),
+      dateOfBirth,
+      gender: gender as Gender,
+      role: role as Role,
+    });
+
     if (success) {
       router.replace('/(tabs)');
     } else {
-      setError('Username already taken. Try another one.');
+      setError('Phone number already registered. Try signing in.');
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     }
     setIsSubmitting(false);
@@ -58,7 +124,7 @@ export default function SignupScreen() {
         ]}
         bottomOffset={20}
       >
-        <Pressable onPress={() => router.back()} style={styles.backButton}>
+        <Pressable onPress={() => router.back()} style={styles.backButton} testID="signup-back">
           <Ionicons name="arrow-back" size={24} color={Colors.text} />
         </Pressable>
 
@@ -74,7 +140,7 @@ export default function SignupScreen() {
         </View>
 
         <Text style={styles.title}>Create Account</Text>
-        <Text style={styles.subtitle}>Join SoulCall and start connecting</Text>
+        <Text style={styles.subtitle}>Join SoulConnect</Text>
 
         {error ? (
           <View style={styles.errorContainer}>
@@ -83,47 +149,142 @@ export default function SignupScreen() {
           </View>
         ) : null}
 
+        <Text style={styles.stepLabel}>Step 1: Your Details</Text>
+
         <View style={styles.inputWrapper}>
           <Ionicons name="person-outline" size={20} color={Colors.textMuted} style={styles.inputIcon} />
           <TextInput
             style={styles.input}
-            placeholder="Display Name"
+            placeholder="Full Name"
             placeholderTextColor={Colors.textMuted}
-            value={displayName}
-            onChangeText={setDisplayName}
+            value={name}
+            onChangeText={setName}
             testID="signup-name"
           />
         </View>
 
         <View style={styles.inputWrapper}>
-          <Ionicons name="at-outline" size={20} color={Colors.textMuted} style={styles.inputIcon} />
+          <Ionicons name="phone-portrait-outline" size={20} color={Colors.textMuted} style={styles.inputIcon} />
           <TextInput
             style={styles.input}
-            placeholder="Username"
+            placeholder="Phone Number"
             placeholderTextColor={Colors.textMuted}
-            value={username}
-            onChangeText={setUsername}
-            autoCapitalize="none"
+            value={phone}
+            onChangeText={setPhone}
+            keyboardType="numeric"
             autoCorrect={false}
-            testID="signup-username"
+            testID="signup-phone"
           />
         </View>
 
-        <View style={styles.inputWrapper}>
-          <Ionicons name="lock-closed-outline" size={20} color={Colors.textMuted} style={styles.inputIcon} />
-          <TextInput
-            style={styles.input}
-            placeholder="Password"
-            placeholderTextColor={Colors.textMuted}
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry={!showPassword}
-            testID="signup-password"
-          />
-          <Pressable onPress={() => setShowPassword(!showPassword)} style={styles.eyeButton}>
-            <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color={Colors.textMuted} />
+        <Text style={styles.stepLabel}>Step 2: Date of Birth</Text>
+
+        <View style={styles.dobRow}>
+          <Pressable
+            onPress={() => setActivePicker('day')}
+            style={[styles.dobPicker, day ? styles.dobPickerSelected : null]}
+            testID="signup-day"
+          >
+            <Text style={[styles.dobPickerText, !day && styles.dobPickerPlaceholder]}>
+              {day || 'Day'}
+            </Text>
+            <Ionicons name="chevron-down" size={16} color={Colors.textMuted} />
+          </Pressable>
+
+          <Pressable
+            onPress={() => setActivePicker('month')}
+            style={[styles.dobPicker, styles.dobPickerWide, month ? styles.dobPickerSelected : null]}
+            testID="signup-month"
+          >
+            <Text style={[styles.dobPickerText, !month && styles.dobPickerPlaceholder]}>
+              {month || 'Month'}
+            </Text>
+            <Ionicons name="chevron-down" size={16} color={Colors.textMuted} />
+          </Pressable>
+
+          <Pressable
+            onPress={() => setActivePicker('year')}
+            style={[styles.dobPicker, year ? styles.dobPickerSelected : null]}
+            testID="signup-year"
+          >
+            <Text style={[styles.dobPickerText, !year && styles.dobPickerPlaceholder]}>
+              {year || 'Year'}
+            </Text>
+            <Ionicons name="chevron-down" size={16} color={Colors.textMuted} />
           </Pressable>
         </View>
+
+        <Text style={styles.stepLabel}>Step 3: Gender</Text>
+
+        <View style={styles.toggleRow}>
+          <Pressable
+            onPress={() => { setGender('male'); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
+            style={[styles.toggleBtn, gender === 'male' && styles.toggleBtnActive]}
+            testID="signup-gender-male"
+          >
+            <Ionicons name="male" size={20} color={gender === 'male' ? '#fff' : Colors.textSecondary} />
+            <Text style={[styles.toggleText, gender === 'male' && styles.toggleTextActive]}>Male</Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => { setGender('female'); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
+            style={[styles.toggleBtn, gender === 'female' && styles.toggleBtnActive]}
+            testID="signup-gender-female"
+          >
+            <Ionicons name="female" size={20} color={gender === 'female' ? '#fff' : Colors.textSecondary} />
+            <Text style={[styles.toggleText, gender === 'female' && styles.toggleTextActive]}>Female</Text>
+          </Pressable>
+        </View>
+
+        {gender ? (
+          <>
+            <Text style={styles.stepLabel}>Step 4: Role</Text>
+
+            {gender === 'male' ? (
+              <View style={styles.roleSection}>
+                <View style={[styles.toggleBtn, styles.toggleBtnActive, styles.toggleBtnFull]}>
+                  <Ionicons name="compass" size={20} color="#fff" />
+                  <Text style={[styles.toggleText, styles.toggleTextActive]}>Explore</Text>
+                </View>
+                <Text style={styles.roleDesc}>
+                  As an Explorer, you can discover and connect with other users through audio and video calls. Credits are used per call.
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.roleSection}>
+                <View style={styles.toggleRow}>
+                  <Pressable
+                    onPress={() => { setRole('explore'); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
+                    style={[styles.toggleBtn, role === 'explore' && styles.toggleBtnActive]}
+                    testID="signup-role-explore"
+                  >
+                    <Ionicons name="compass" size={20} color={role === 'explore' ? '#fff' : Colors.textSecondary} />
+                    <Text style={[styles.toggleText, role === 'explore' && styles.toggleTextActive]}>Explore</Text>
+                  </Pressable>
+
+                  <Pressable
+                    onPress={() => { setRole('earn'); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
+                    style={[styles.toggleBtn, role === 'earn' && styles.toggleBtnActive]}
+                    testID="signup-role-earn"
+                  >
+                    <Ionicons name="cash" size={20} color={role === 'earn' ? '#fff' : Colors.textSecondary} />
+                    <Text style={[styles.toggleText, role === 'earn' && styles.toggleTextActive]}>Earn</Text>
+                  </Pressable>
+                </View>
+
+                {role === 'explore' ? (
+                  <Text style={styles.roleDesc}>
+                    As an Explorer, you can discover and connect with other users through audio and video calls. Credits are used per call.
+                  </Text>
+                ) : role === 'earn' ? (
+                  <Text style={styles.roleDesc}>
+                    As an Earner, you receive calls from explorers and earn commissions for each call. The longer the call, the more you earn.
+                  </Text>
+                ) : null}
+              </View>
+            )}
+          </>
+        ) : null}
 
         <Pressable
           onPress={handleSignup}
@@ -141,12 +302,54 @@ export default function SignupScreen() {
           </LinearGradient>
         </Pressable>
 
-        <Pressable onPress={() => router.back()} style={styles.loginLink}>
+        <Pressable onPress={() => router.push('/login')} style={styles.loginLink} testID="goto-login">
           <Text style={styles.loginText}>
             Already have an account? <Text style={styles.loginHighlight}>Sign In</Text>
           </Text>
         </Pressable>
+
+        <View style={styles.legalRow}>
+          <Pressable onPress={() => router.push('/privacy')}>
+            <Text style={styles.legalLink}>Privacy Policy</Text>
+          </Pressable>
+          <Text style={styles.legalDot}> | </Text>
+          <Pressable onPress={() => router.push('/terms')}>
+            <Text style={styles.legalLink}>Terms of Use</Text>
+          </Pressable>
+        </View>
       </KeyboardAwareScrollViewCompat>
+
+      <Modal
+        visible={activePicker !== null}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setActivePicker(null)}
+      >
+        <Pressable style={styles.modalOverlay} onPress={() => setActivePicker(null)}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>{getPickerTitle()}</Text>
+              <Pressable onPress={() => setActivePicker(null)} testID="picker-close">
+                <Ionicons name="close" size={24} color={Colors.text} />
+              </Pressable>
+            </View>
+            <FlatList
+              data={getPickerData()}
+              keyExtractor={(item) => item}
+              renderItem={({ item }) => (
+                <Pressable
+                  onPress={() => handlePickerSelect(item)}
+                  style={({ pressed }) => [styles.pickerItem, pressed && styles.pickerItemPressed]}
+                >
+                  <Text style={styles.pickerItemText}>{item}</Text>
+                </Pressable>
+              )}
+              style={styles.pickerList}
+              showsVerticalScrollIndicator={false}
+            />
+          </View>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -162,11 +365,25 @@ const styles = StyleSheet.create({
   subtitle: { fontFamily: 'Inter_400Regular', fontSize: 15, color: Colors.textSecondary, textAlign: 'center', marginBottom: 32 },
   errorContainer: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(255,82,82,0.1)', paddingHorizontal: 16, paddingVertical: 12, borderRadius: 12, marginBottom: 16 },
   errorText: { fontFamily: 'Inter_400Regular', fontSize: 13, color: Colors.error, flex: 1 },
+  stepLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 15, color: Colors.primaryLight, marginBottom: 12, marginTop: 8 },
   inputWrapper: { flexDirection: 'row', alignItems: 'center', backgroundColor: Colors.inputBackground, borderRadius: 14, borderWidth: 1, borderColor: Colors.border, marginBottom: 14, paddingHorizontal: 14, height: 54 },
   inputIcon: { marginRight: 10 },
   input: { flex: 1, fontFamily: 'Inter_400Regular', fontSize: 15, color: Colors.text, height: '100%' as any },
-  eyeButton: { padding: 4 },
-  signupButton: { borderRadius: 14, overflow: 'hidden', marginTop: 8, marginBottom: 20 },
+  dobRow: { flexDirection: 'row', gap: 10, marginBottom: 14 },
+  dobPicker: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: Colors.inputBackground, borderRadius: 14, borderWidth: 1, borderColor: Colors.border, paddingHorizontal: 12, height: 54 },
+  dobPickerWide: { flex: 1.5 },
+  dobPickerSelected: { borderColor: Colors.primaryLight },
+  dobPickerText: { fontFamily: 'Inter_400Regular', fontSize: 14, color: Colors.text },
+  dobPickerPlaceholder: { color: Colors.textMuted },
+  toggleRow: { flexDirection: 'row', gap: 12, marginBottom: 14 },
+  toggleBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: Colors.inputBackground, borderRadius: 14, borderWidth: 1, borderColor: Colors.border, paddingVertical: 14 },
+  toggleBtnActive: { backgroundColor: Colors.primary, borderColor: Colors.primary },
+  toggleBtnFull: { flex: 0, paddingHorizontal: 32 },
+  toggleText: { fontFamily: 'Inter_600SemiBold', fontSize: 15, color: Colors.textSecondary },
+  toggleTextActive: { color: '#fff' },
+  roleSection: { marginBottom: 8 },
+  roleDesc: { fontFamily: 'Inter_400Regular', fontSize: 13, color: Colors.textMuted, lineHeight: 19, marginTop: 8, marginBottom: 8 },
+  signupButton: { borderRadius: 14, overflow: 'hidden', marginTop: 16, marginBottom: 20 },
   buttonGradient: { paddingVertical: 16, alignItems: 'center', justifyContent: 'center' },
   buttonPressed: { opacity: 0.9, transform: [{ scale: 0.98 }] },
   buttonDisabled: { opacity: 0.6 },
@@ -174,4 +391,15 @@ const styles = StyleSheet.create({
   loginLink: { alignItems: 'center', paddingVertical: 8 },
   loginText: { fontFamily: 'Inter_400Regular', fontSize: 14, color: Colors.textSecondary },
   loginHighlight: { fontFamily: 'Inter_600SemiBold', color: Colors.primary },
+  legalRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 16 },
+  legalLink: { fontFamily: 'Inter_400Regular', fontSize: 13, color: Colors.primaryLight, textDecorationLine: 'underline' },
+  legalDot: { fontFamily: 'Inter_400Regular', fontSize: 13, color: Colors.textMuted },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
+  modalContent: { backgroundColor: Colors.backgroundLight, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '60%' as any },
+  modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 16, borderBottomWidth: 0.5, borderBottomColor: Colors.border },
+  modalTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 17, color: Colors.text },
+  pickerList: { paddingHorizontal: 8 },
+  pickerItem: { paddingVertical: 14, paddingHorizontal: 16, borderBottomWidth: 0.5, borderBottomColor: Colors.border },
+  pickerItemPressed: { backgroundColor: Colors.card },
+  pickerItemText: { fontFamily: 'Inter_400Regular', fontSize: 16, color: Colors.text },
 });
