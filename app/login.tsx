@@ -1,10 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, TextInput, Pressable, StyleSheet, Platform } from 'react-native';
+import { View, Text, TextInput, Pressable, StyleSheet, Platform, ScrollView, KeyboardAvoidingView } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { useAuth } from '@/contexts/AuthContext';
 import Colors from '@/constants/colors';
 import * as Haptics from 'expo-haptics';
@@ -119,14 +118,21 @@ export default function LoginScreen() {
       <LinearGradient
         colors={['#1A1040', '#0F0F1A', '#0F0F1A']}
         style={StyleSheet.absoluteFill}
+        pointerEvents="none"
       />
-      <KeyboardAwareScrollViewCompat
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={0}
+      >
+      <ScrollView
         style={styles.scrollView}
         contentContainerStyle={[
           styles.content,
           { paddingTop: insets.top + webTopInset + 60, paddingBottom: insets.bottom + 40 },
         ]}
-        bottomOffset={20}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
         <Pressable onPress={() => router.back()} style={styles.backButton} testID="login-back">
           <Ionicons name="arrow-back" size={24} color={Colors.text} />
@@ -263,7 +269,8 @@ export default function LoginScreen() {
             <Text style={styles.legalLink}>Terms of Use</Text>
           </Pressable>
         </View>
-      </KeyboardAwareScrollViewCompat>
+      </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 }
