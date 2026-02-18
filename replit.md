@@ -49,10 +49,10 @@ Preferred communication style: Simple, everyday language.
 
 ### Authentication
 
-- **Current Implementation**: Client-side using AsyncStorage. Phone+OTP verification required every app open (no cached sessions).
-- **OTP Flow**: Welcome → Phone number → Send OTP → Enter 4-digit code (simulated, accepts "1234") → If existing user: go to tabs; If new: profile setup
-- **Profile Setup**: Name, Avatar (16 sticker options + gallery picker), DOB (18+ enforced), Gender, Role
-- **User Model**: id, name, phone, dateOfBirth, gender (male/female), role (explore/earn), avatar, bio, joinedAt, isVerified, walletBalance, earnings, isOnline, location
+- **Current Implementation**: Client-side using AsyncStorage. Session cached after first OTP login (stored in `soulconnect_current_user`). Only re-verify on reinstall/fresh AsyncStorage.
+- **OTP Flow**: Welcome → Phone number (locked +91 prefix, 10-digit Indian mobile starting with 6-9) → Send OTP → Enter 4-digit code (simulated, accepts "1234") → If existing user: go to tabs; If new: profile setup
+- **Profile Setup**: Name, DOB (18+ enforced), Gender, Role, Language Preference (multi-select, at least 1 required), Bio (150 chars), Gender-based Avatar (16 male or 16 female Dicebear stickers + gallery picker)
+- **User Model**: id, name, phone, dateOfBirth, gender (male/female), role (explore/earn), avatar, bio, joinedAt, isVerified, walletBalance, earnings, isOnline, location, languages (Language[])
 
 ### Calling System
 
@@ -65,8 +65,8 @@ Preferred communication style: Simple, everyday language.
 
 ### Avatar System
 
-- **Options**: 16 Dicebear adventurer avatars (constants/avatars.ts) + device gallery picker
-- **Selection**: Available during signup and in profile edit mode
+- **Options**: 16 Dicebear adventurer avatars per gender (MALE_AVATAR_OPTIONS + FEMALE_AVATAR_OPTIONS in constants/avatars.ts) + device gallery picker
+- **Selection**: Available during signup and in profile edit mode, filtered by user gender
 - **Library**: expo-image-picker for gallery access
 
 ### Account Deletion
@@ -114,6 +114,15 @@ Preferred communication style: Simple, everyday language.
 - Verification flow for Earn mode activation
 - Role-based tab navigation (different tabs for explorers vs earners)
 - Updated Privacy Policy, Terms of Use, About page for SoulConnect
+- Locked +91 Indian mobile prefix on login (non-editable), 10-digit validation (starts with 6-9)
+- Session caching after first OTP login (only re-verify on reinstall/fresh AsyncStorage)
+- Mandatory language preference (Tamil, English, Hindi, Kannada, Malayalam, Telugu) in signup
+- Gender-based avatar system (16 male + 16 female Dicebear adventurer avatars)
+- Bio field (150 chars) in signup and profile editing
+- Language tags displayed on Discover profile cards and Profile screen
+- Random Audio/Video Call buttons on Discover with auto-matching (location + language + age priority)
+- Matching algorithm: location proximity (0-40pts) + language overlap (0-35pts) + age base (15pts)
+- Language match required for connections (no common language = blocked)
 
 ## External Dependencies
 
